@@ -1,1 +1,38 @@
-/* You can add global styles to this file, and also import other style files */
+@import "tailwindcss";
+
+/* Tailwind's `dark:` variant follows the app theme instead of the OS setting. */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* Expose the theme variables as Tailwind colors: bg-app-bg, bg-app-surface, text-app-content, ... */
+@theme inline {
+  --color-app-bg: var(--app-bg);
+  --color-app-surface: var(--app-surface);
+  --color-app-content: var(--app-content);
+  --color-app-muted: var(--app-muted);
+  --color-app-border: var(--app-border);
+}
+
+/* Light theme (also the fallback when no theme is set). */
+:root,
+html[data-theme="light"] {
+  color-scheme: light;
+  --app-bg: #f8fafc;
+  --app-surface: #ffffff;
+  --app-content: #0f172a;
+  --app-muted: #64748b;
+  --app-border: #e2e8f0;
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --app-bg: #0f172a;
+  --app-surface: #1e293b;
+  --app-content: #f1f5f9;
+  --app-muted: #94a3b8;
+  --app-border: #334155;
+}
+
+body {
+  background-color: var(--app-bg);
+  color: var(--app-content);
+}

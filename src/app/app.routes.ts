@@ -3,21 +3,33 @@ import { memberSessionGuard } from './core/guards/member-session-guard';
 
 export const routes: Routes = [
     {
-        path: '',
-        pathMatch: 'full',
-        redirectTo: '/select-member'
-    },
-    {
         path: 'select-member',
         loadComponent: () =>
             import('./features/select-member/components/select-member/select-member')
                 .then(m => m.SelectMember)
     },
     {
-        path: 'dashboard',
-        loadComponent: () => 
-            import('./features/dashboard/components/dashboard/dashboard')
-        .then(m => m.Dashboard),
-        canActivate: [memberSessionGuard]
+        path: '',
+        loadComponent: () =>
+            import('./layouts/home/home')
+                .then(m => m.Home),
+        canActivate: [memberSessionGuard],
+        children: [
+            {
+                path: '',
+                pathMatch: 'full',
+                redirectTo: 'dashboard'
+            },
+            {
+                path: 'dashboard',
+                loadComponent: () =>
+                    import('./features/dashboard/components/dashboard/dashboard')
+                        .then(m => m.Dashboard),
+            }
+        ]
+    },
+    {
+        path: '**',
+        redirectTo: '/'
     }
 ];

@@ -1,0 +1,20 @@
+<div class="min-h-dvh bg-app-bg text-app-content">
+  <header class="border-b border-app-border bg-app-surface">
+    <div class="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
+      <h1 class="text-3xl font-bold text-indigo-600 dark:text-indigo-400">SquadShare</h1>
+
+      <button
+        type="button"
+        class="rounded-md border border-app-border px-3 py-1.5 text-sm text-app-muted hover:text-app-content"
+        [attr.aria-label]="theme() === 'light' ? 'Switch to dark theme' : 'Switch to light theme'"
+        (click)="themeService.toggle()"
+      >
+        {{ theme() === 'light' ? 'Dark' : 'Light' }} theme
+      </button>
+    </div>
+  </header>
+
+  <main class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
+    <router-outlet />
+  </main>
+</div>
