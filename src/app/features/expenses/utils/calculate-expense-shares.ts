@@ -30,17 +30,34 @@ export function calculateExpenseShares(
   return result;
 }
 
-export function isValidExpense(expense: Expense): boolean {
+export function isValidExpense(expense: Expense): {error: boolean, message: string|null} {
   const participants = expense.participantIds;
   if (participants.length === 0) {
-    return false;
+    return {
+      error: true,
+      message: 'No participants added'
+    };
   }
   if (new Set(participants).size !== participants.length) {
-    return false;
+    return {
+      error: true,
+      message: 'Duplicate participants found'
+    };
   }
   const amount = expense.amountCents;
   if (!Number.isSafeInteger(amount) || amount <= 0) {
-    return false;
+    return {
+      error: true,
+      message: 'Invalid expense'
+    };
   }
-  return true;
+  const title = expense.title;
+  if (!title.trim()) {
+    throw new Error('Expense title cannot be empty');
+  }
+
+  return {
+    error: false,
+    message: null
+  };
 }
