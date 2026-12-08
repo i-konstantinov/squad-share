@@ -5,7 +5,7 @@ import { ThemeService } from '../../core/theme/theme.service';
 @Component({
   imports: [RouterOutlet],
   selector: 'app-home',
-  styleUrl: './home.scss',
+  styleUrl: './home.css',
   templateUrl: './home.html',
 })
 export class Home {

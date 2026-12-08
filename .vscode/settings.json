@@ -1,0 +1,7 @@
+{
+  // Open .css files in Tailwind CSS mode (from bradlc.vscode-tailwindcss) so
+  // @theme, @custom-variant, @apply etc. aren't flagged as unknown at-rules.
+  "files.associations": {
+    "*.css": "tailwindcss"
+  }
+}
