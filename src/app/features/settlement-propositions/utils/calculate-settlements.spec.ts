@@ -293,4 +293,40 @@ describe('calculateSettlements', () => {
         applyPropositions(balances, propositions)
             .forEach(value => expect(value).toBe(0));
     });
+
+    it('should order debtors with equal balances by member ID, regardless of map insertion order', () => {
+        // alice and bob owe the same amount; no exact pairs, so both go through the greedy phase
+        const balances = [
+            memberBalance('alice', -500),
+            memberBalance('bob', -500),
+            memberBalance('carol', 600),
+            memberBalance('dave', 400)
+        ];
+        const expected = [
+            { fromMemberId: 'alice', toMemberId: 'carol', amountCents: 500 },
+            { fromMemberId: 'bob', toMemberId: 'carol', amountCents: 100 },
+            { fromMemberId: 'bob', toMemberId: 'dave', amountCents: 400 }
+        ];
+
+        expect(calculateSettlements(toBalanceMap(balances))).toEqual(expected);
+        expect(calculateSettlements(toBalanceMap([...balances].reverse()))).toEqual(expected);
+    });
+
+    it('should order creditors with equal balances by member ID, regardless of map insertion order', () => {
+        // carol and dave are owed the same amount; no exact pairs, so both go through the greedy phase
+        const balances = [
+            memberBalance('alice', -600),
+            memberBalance('bob', -400),
+            memberBalance('carol', 500),
+            memberBalance('dave', 500)
+        ];
+        const expected = [
+            { fromMemberId: 'alice', toMemberId: 'carol', amountCents: 500 },
+            { fromMemberId: 'alice', toMemberId: 'dave', amountCents: 100 },
+            { fromMemberId: 'bob', toMemberId: 'dave', amountCents: 400 }
+        ];
+
+        expect(calculateSettlements(toBalanceMap(balances))).toEqual(expected);
+        expect(calculateSettlements(toBalanceMap([...balances].reverse()))).toEqual(expected);
+    });
 });

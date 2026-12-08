@@ -67,7 +67,10 @@ export function calculateSettlements(inputBalances: Map<string, MemberBalance>):
     const debtors = balances
     .filter(b => b.balanceCents < 0)
     .filter(b => !result.some(proposition => proposition.fromMemberId === b.memberId))
-    .sort((a, b) => a.balanceCents - b.balanceCents)
+    .sort((a, b) =>
+        a.balanceCents - b.balanceCents ||
+        a.memberId.localeCompare(b.memberId)
+    )
     .map(b => ({
         memberId: b.memberId,
         remainingCents: -b.balanceCents
@@ -76,7 +79,10 @@ export function calculateSettlements(inputBalances: Map<string, MemberBalance>):
     const creditors = balances
     .filter(b => b.balanceCents > 0)
     .filter(b => !result.some(proposition => proposition.toMemberId === b.memberId))
-    .sort((a, b) => b.balanceCents - a.balanceCents)
+    .sort((a, b) =>
+        b.balanceCents - a.balanceCents ||
+        a.memberId.localeCompare(b.memberId)
+    )
     .map(b => ({
         memberId: b.memberId,
         remainingCents: b.balanceCents

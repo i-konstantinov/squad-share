@@ -2,7 +2,26 @@
 
 SquadShare is an expense-sharing application for small groups. Its domain layer calculates equal expense shares, derives each member's net balance, and proposes transfers that settle the group.
 
-The financial calculations are implemented as pure TypeScript functions and have no Angular dependencies. This keeps the core rules deterministic, independently testable, and reusable by the planned Angular state and UI layers.
+The financial calculations are implemented as pure TypeScript functions and have no Angular dependencies. This keeps the core rules deterministic and independently testable. An Angular Signals store builds on them to hold the group's data and expose computed balances and settlement propositions.
+
+## Quick start
+
+Requires Node.js `^22.22.3`, `^24.15.0` or `>=26.0.0` (the range Angular 22 supports) and npm.
+
+```bash
+# Install the exact dependency versions from package-lock.json
+npm ci
+
+# Start the development server, then open http://localhost:4200
+npm start
+
+# Run the unit tests once
+npm test -- --watch=false
+```
+
+The application currently renders the default Angular placeholder page; the UI is not built yet. The implemented behavior lives in the domain functions and the store, and the unit tests are the way to exercise it.
+
+State is held in memory only: refreshing the browser restores the demo data. See [Persistence](#persistence).
 
 ## Project status
 
@@ -13,20 +32,24 @@ The financial calculations are implemented as pure TypeScript functions and have
 - Exact debtor-creditor pair detection.
 - Exact-pair-first greedy settlement propositions.
 - Validation of financial inputs and preservation of input data.
-- Pure TypeScript domain unit tests: **54 tests reported passing**.
+- Application state in a Signals-based store (`SquadShareStore`), preloaded with demo data:
+  - adding and removing members;
+  - adding and deleting expenses, with expense-ownership rules;
+  - selecting and clearing the active member; and
+  - demo-management actions to clear expenses or restore the demo data.
+- Unit tests for the domain functions, the store and the app shell.
 
 ### Planned
 
-- Angular application state built with Signals.
-- UI flows for managing members and expenses and viewing balances and settlement propositions.
+- UI flows for managing members and expenses and viewing balances and settlement propositions. The app shell still renders the default Angular placeholder page.
 - Optional persistence, such as Local Storage.
-- Optional payment tracking for partial or completed repayments.
+- Optional payment tracking for partial or completed repayments. A `Payment` model is defined but not yet used.
 
 Planned features are not represented as implemented functionality in this README.
 
 ## Core financial model
 
-All monetary values are represented as integer cents rather than floating-point currency values. This avoids common rounding errors and makes the domain invariants explicit.
+All monetary values are represented as integer cents rather than fractional currency values. This avoids common rounding errors and makes the domain invariants explicit.
 
 A member's balance is calculated as:
 
@@ -76,7 +99,7 @@ who pays -> who receives: amount
 The calculation works in two phases:
 
 1. Settle exact debtor-creditor pairs first.
-2. Greedily match the remaining debtors and creditors until every balance reaches zero.
+2. Greedily match the remaining debtors and creditors until every balance reaches zero. The largest debts are matched with the largest credits first; members with equal balances are ordered by member ID, so the result does not depend on input order.
 
 Settlements belong to the group balance, not to an individual expense. A proposition answers who should pay whom and how much; it does not claim that a payment has already occurred.
 
@@ -88,16 +111,70 @@ For larger groups, the same algorithm remains a deterministic and correct settle
 
 ## Domain design decisions
 
-- **Integer cents:** all financial calculations avoid floating-point arithmetic.
+- **Integer cents:** all financial calculations operate on integer-cent values instead of fractional currency values. JavaScript numbers are still floating-point internally. Monetary amounts are represented in integer cents. Individual amounts and accumulated member totals are validated to remain within JavaScript's safe integer range, preventing precision loss during financial calculations.
 - **Pure functions:** domain calculations do not depend on Angular or modify their inputs.
 - **Deterministic results:** stable member-ID ordering prevents incidental input or checkbox order from changing the output.
 - **Derived balances:** members and expenses are the intended source state; balances and settlement propositions are computed from them.
 - **Group-level settlements:** repayments resolve net group balances rather than individual expense records.
 - **Separate payment tracking:** if partial repayments are added, they should be modeled explicitly instead of changing a proposition into proof of payment.
 
+## Application state
+
+`SquadShareStore` (`src/app/core/state/squad-share.store.ts`) is a root-provided Angular service built with Signals. Only source data is writable:
+
+- members;
+- expenses; and
+- the active member.
+
+Balances, settlement propositions and the active member's details are `computed` signals backed by the pure domain functions, so they always reflect the current members and expenses and are never stored separately. Every action validates its input before changing state; an action that throws leaves the store unchanged.
+
+The store starts with the demo members and expenses from `src/app/shared/data/demo-data.ts`, copied so the demo constants are never modified.
+
+### Persistence
+
+The store keeps its state in memory only; nothing is saved to the browser or a server. Refreshing or reopening the page creates a new store, which:
+
+- restores the original demo members and expenses, discarding any members or expenses added since; and
+- clears the active member, so no one is selected.
+
+This matches what `resetDemoData()` does. Persisting state, for example in Local Storage, is planned but not implemented.
+
+## Member actions and demo-management actions
+
+The application state distinguishes between two kinds of actions: those a member takes on their own behalf, which follow ownership rules, and demo-management actions, which act on the whole group's data and deliberately bypass those rules.
+
+The active member is chosen with `selectMember()` and cleared with `logout()`. This is a demo "acting as" selection, not authentication.
+
+### Member actions
+
+| Action | Rule |
+| --- | --- |
+| Add an expense | Requires an active member. That member is recorded as the expense's `creatorId`, whether or not they paid for or take part in it. |
+| Delete an expense | Allowed only for the expense's payer or its creator. A participant who is neither cannot delete it. |
+| Remove a member | Allowed only if the member has no expense history: they are not the payer, a participant or the creator of any expense. |
+
+### Demo-management actions
+
+| Action | Effect |
+| --- | --- |
+| `clearExpenses()` | Removes every expense and keeps all members. |
+| `resetDemoData()` | Restores the original demo members and expenses and clears the active member. |
+
+These actions do not require an active member and do not check who created or paid for any expense. They exist so the demo can be emptied or restored during evaluation; they are not permissions that ordinary members hold.
+
+The UI should present them as demo controls, kept apart from per-expense actions such as delete, so they are not mistaken for a way around the ownership rules. If the application gains real accounts or persistence, these actions should be removed or restricted to an administrator rather than offered to every member.
+
 ## Testing
 
-The domain test suite is reported to contain **54 passing tests**. Coverage includes:
+Run the suite once with:
+
+```bash
+npm test -- --watch=false
+```
+
+`npm test` on its own starts watch mode. The run reports the current number of tests and whether they pass.
+
+### Domain functions
 
 - equal division and indivisible-cent rounding;
 - deterministic remainder allocation and payer priority;
@@ -111,16 +188,17 @@ The domain test suite is reported to contain **54 passing tests**. Coverage incl
 - applying every proposition and verifying that all final balances are zero; and
 - input immutability.
 
-The test count is reported from the current project work. This README update did not independently execute the suite because the complete project repository was not part of the supplied file.
+### Application state
 
-## Planned Angular architecture
+- initial demo state, and computed balances and settlements;
+- adding members, and rejecting empty, blank or duplicate names;
+- adding expenses, with the active member recorded as creator;
+- rejecting invalid expenses while leaving the store unchanged;
+- expense deletion by payer or creator only;
+- removing members only when they have no expense history as payer, participant or creator;
+- selecting a member, logging out, and clearing the selection when the active member is removed or the demo is reset; and
+- clearing expenses and restoring the demo data without modifying the demo constants.
 
-The Angular layer is intended to keep only source data writable:
+### App shell
 
-- members;
-- expenses; and
-- later, payment records if repayment tracking is implemented.
-
-Angular Signals can expose balances, totals, and settlement propositions as computed state backed by the pure domain functions. This keeps the UI thin and preserves a single source of truth.
-
-Potential actions include adding or removing members, adding expenses, and—if the optional feature is implemented—recording repayments. The UI and Signals-based state layer remain planned work.
+- the root component is created and renders the placeholder title.

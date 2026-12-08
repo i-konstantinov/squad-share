@@ -17,15 +17,18 @@ export const DEMO_EXPENSES: Expense[] = [
     amountCents: 8400,
     dateAdded: '2026-12-01T18:30:00Z',
     payerId: 'memb-1',
+    creatorId: 'memb-1',
     participantIds: ['memb-1', 'memb-2', 'memb-3', 'memb-4']
   },
   {
-    // Payer is not a participant: Ben paid for Clara and John
+    // Payer is not a participant: Ben paid for Clara and John.
+    // Anna logged it, so the creator is neither payer nor participant.
     id: 'exp-2',
     title: 'Concert tickets',
     amountCents: 5000,
     dateAdded: '2026-12-03T20:00:00Z',
     payerId: 'memb-2',
+    creatorId: 'memb-1',
     participantIds: ['memb-3', 'memb-4']
   },
   {
@@ -35,6 +38,7 @@ export const DEMO_EXPENSES: Expense[] = [
     amountCents: 1000,
     dateAdded: '2026-12-05T23:15:00Z',
     payerId: 'memb-3',
+    creatorId: 'memb-3',
     participantIds: ['memb-1', 'memb-2', 'memb-3']
   }
 ];

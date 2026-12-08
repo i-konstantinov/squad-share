@@ -7,6 +7,7 @@ const validExpenseMock: Expense = {
     amountCents: 3000,
     dateAdded: '2023-10-27T10:00:00Z',
     payerId: 'memb-1',
+    creatorId: 'memb-1',
     participantIds: ['memb-1', 'memb-2', 'memb-3']
 }
 const validOutputMock: Record<string, number> = {

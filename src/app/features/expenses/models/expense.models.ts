@@ -4,5 +4,6 @@ export interface Expense {
     amountCents: number;
     dateAdded: string;
     payerId: string;
+    creatorId: string;
     participantIds: string[];
 }

@@ -20,7 +20,11 @@ export function calculateBalances(members: Member[], expenses: Expense[]): Map<s
         if (!payer) {
             throw new Error(`Missing payer for expense: ${e.id}`);
         }
-        payer.paidCents += e.amountCents;
+        const newPaidCents = payer.paidCents + e.amountCents;
+        if (!Number.isSafeInteger(newPaidCents)) {
+            throw new Error('Member paid total exceeds safe integer range');
+        }
+        payer.paidCents = newPaidCents;
 
         const shares = calculateExpenseShares(e);
 
@@ -31,10 +35,16 @@ export function calculateBalances(members: Member[], expenses: Expense[]): Map<s
                     `Missing participant ${participantId} for expense: ${e.id}`
                 );
             }
-            member.shareCents += share;
+            const newShareCents = member.shareCents + share;
+            if (!Number.isSafeInteger(newShareCents)) {
+                throw new Error('Member share total exceeds safe integer range');
+            }
+            member.shareCents = newShareCents;
         }
     });
 
+    // paidCents and shareCents are nonnegative safe integers, so their difference
+    // is also a safe integer and needs no separate range check.
     result.forEach((memberBalance) => {
         memberBalance.balanceCents = memberBalance.paidCents - memberBalance.shareCents
     });

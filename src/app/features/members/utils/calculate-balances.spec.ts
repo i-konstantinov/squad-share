@@ -14,6 +14,7 @@ const expenseMock: Expense = {
     amountCents: 3000,
     dateAdded: '2023-10-27T10:00:00Z',
     payerId: 'memb-1',
+    creatorId: 'memb-1',
     participantIds: ['memb-1', 'memb-2', 'memb-3']
 };
 
@@ -76,6 +77,19 @@ describe('calculateBalances', () => {
             participantIds: ['memb-1', 'memb-2']
         }]);
         expect(result.get('memb-3')).toEqual(balance('memb-3', 0, 0, 0));
+    });
+
+    it('should not affect the balance of a creator who is neither payer nor participant', () => {
+        expect(calculateBalances(membersMock, [{
+            ...expenseMock,
+            amountCents: 1000,
+            creatorId: 'memb-3',
+            participantIds: ['memb-1', 'memb-2']
+        }])).toEqual(new Map([
+            ['memb-1', balance('memb-1', 1000, 500, 500)],
+            ['memb-2', balance('memb-2', 0, 500, -500)],
+            ['memb-3', balance('memb-3', 0, 0, 0)]
+        ]));
     });
 
     it('should accumulate paid and share amounts across multiple expenses', () => {
@@ -174,6 +188,31 @@ describe('calculateBalances', () => {
             ...expenseMock,
             amountCents: 0
         }])).toThrow();
+    });
+
+    it('should accept paid and share totals that reach exactly the safe integer limit', () => {
+        expect(calculateBalances(membersMock, [
+            { ...expenseMock, id: 'exp-1', amountCents: Number.MAX_SAFE_INTEGER - 1, participantIds: ['memb-1'] },
+            { ...expenseMock, id: 'exp-2', amountCents: 1, participantIds: ['memb-1'] }
+        ]).get('memb-1')).toEqual(
+            balance('memb-1', Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER, 0)
+        );
+    });
+
+    it('should throw error if a member paid total exceeds the safe integer range', () => {
+        // each amount is a safe integer on its own; only their sum is not
+        expect(() => calculateBalances(membersMock, [
+            { ...expenseMock, id: 'exp-1', amountCents: Number.MAX_SAFE_INTEGER },
+            { ...expenseMock, id: 'exp-2', amountCents: 1 }
+        ])).toThrow('Member paid total exceeds safe integer range');
+    });
+
+    it('should throw error if a member share total exceeds the safe integer range', () => {
+        // different payers keep each paid total safe; memb-3 carries both full shares
+        expect(() => calculateBalances(membersMock, [
+            { ...expenseMock, id: 'exp-1', amountCents: Number.MAX_SAFE_INTEGER, payerId: 'memb-1', participantIds: ['memb-3'] },
+            { ...expenseMock, id: 'exp-2', amountCents: 1, payerId: 'memb-2', participantIds: ['memb-3'] }
+        ])).toThrow('Member share total exceeds safe integer range');
     });
 
     it('should throw error if an expense has no participants', () => {
