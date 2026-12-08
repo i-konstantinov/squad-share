@@ -1,0 +1,32 @@
+@if (hasOutstandingBalances()) {
+  <ul class="-mx-2 flex flex-col gap-1">
+    @for (row of rows(); track row.memberId) {
+      <li
+        class="flex items-center justify-between gap-3 rounded-lg px-2 py-2"
+        [class]="row.isActive ? 'bg-indigo-50 dark:bg-indigo-500/10' : ''"
+        [attr.aria-current]="row.isActive ? 'true' : null"
+      >
+        <p class="min-w-0 truncate font-medium text-app-content">
+          {{ row.name }}
+          @if (row.isActive) {
+            <span class="ml-1 text-xs font-normal text-indigo-600 dark:text-indigo-400">(you)</span>
+          }
+        </p>
+
+        <div class="flex shrink-0 items-center gap-2">
+          <span
+            class="rounded-full px-2 py-0.5 text-xs font-medium"
+            [class]="row.statusClasses"
+          >
+            {{ row.statusLabel }}
+          </span>
+          <span class="w-24 text-right font-semibold tabular-nums text-app-content">
+            {{ row.balanceCents | money: 'signed' }}
+          </span>
+        </div>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="text-sm text-app-muted">No outstanding balances</p>
+}

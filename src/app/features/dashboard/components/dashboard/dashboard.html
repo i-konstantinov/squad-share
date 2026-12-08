@@ -1,4 +1,49 @@
-<div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
-  <!--  -->
-    <p>Dashboard cards here</p>
+<header class="mb-6 flex flex-wrap items-end justify-between gap-4">
+  <div>
+    <h2 class="text-2xl font-bold text-app-content">Overview</h2>
+    @if (activeMember(); as member) {
+      <p class="mt-1 text-sm text-app-muted">
+        Signed in as <span class="font-medium text-app-content">{{ member.name }}</span>
+      </p>
+    }
+  </div>
+
+  <div class="text-right">
+    <p class="text-sm text-app-muted">Group spending</p>
+    <p class="text-2xl font-semibold tabular-nums text-app-content">{{ totalSpendingCents() | money }}</p>
+  </div>
+</header>
+
+<div
+  class="grid grid-cols-1 gap-4
+         lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]"
+>
+  <section
+    aria-labelledby="recent-expenses-title"
+    class="flex min-h-96 flex-col rounded-2xl border border-app-border bg-app-surface p-6 shadow-sm"
+  >
+    <h3 id="recent-expenses-title" class="text-lg font-semibold text-app-content">Recent expenses</h3>
+    <app-recent-expenses class="mt-4 block flex-1" />
+  </section>
+
+  <div class="grid gap-4">
+    <section
+      aria-labelledby="member-balances-title"
+      class="flex min-h-44 flex-col rounded-2xl border border-app-border bg-app-surface p-6 shadow-sm"
+    >
+      <h3 id="member-balances-title" class="text-lg font-semibold text-app-content">Member balances</h3>
+      <app-member-balances class="mt-4 block flex-1" />
+    </section>
+
+    <section
+      aria-labelledby="settlement-propositions-title"
+      class="flex min-h-44 flex-col rounded-2xl border border-app-border bg-app-surface p-6 shadow-sm"
+    >
+      <h3 id="settlement-propositions-title" class="text-lg font-semibold text-app-content">
+        Suggested settlements
+      </h3>
+      <p class="mt-1 text-xs text-app-muted">Proposed transfers to settle up, not recorded payments.</p>
+      <app-settlement-propositions class="mt-4 block flex-1" />
+    </section>
+  </div>
 </div>

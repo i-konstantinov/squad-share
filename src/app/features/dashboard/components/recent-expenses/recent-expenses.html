@@ -1,0 +1,20 @@
+@if (expenses().length) {
+  <ul class="divide-y divide-app-border">
+    @for (expense of expenses(); track expense.id) {
+      <li class="flex items-center justify-between gap-4 py-3 first:pt-0 last:pb-0">
+        <div class="min-w-0">
+          <p class="truncate font-medium text-app-content">{{ expense.title }}</p>
+          <p class="mt-0.5 text-sm text-app-muted">
+            Paid by {{ expense.payerName }} ·
+            <time [attr.datetime]="expense.dateAdded">{{ expense.dateAdded | date: 'mediumDate' }}</time>
+          </p>
+        </div>
+        <p class="shrink-0 font-semibold tabular-nums text-app-content">
+          {{ expense.amountCents | money }}
+        </p>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="text-sm text-app-muted">No expenses yet</p>
+}

@@ -1,0 +1,16 @@
+@if (propositions().length) {
+  <ul class="divide-y divide-app-border">
+    @for (p of propositions(); track p.fromMemberId + '>' + p.toMemberId) {
+      <li class="flex items-center justify-between gap-4 py-2.5 first:pt-0 last:pb-0">
+        <p class="min-w-0 truncate text-app-content">
+          <span class="font-medium">{{ p.fromName }}</span>
+          <span class="text-app-muted"> pays </span>
+          <span class="font-medium">{{ p.toName }}</span>
+        </p>
+        <p class="shrink-0 font-semibold tabular-nums text-app-content">{{ p.amountCents | money }}</p>
+      </li>
+    }
+  </ul>
+} @else {
+  <p class="text-sm text-app-muted">Everyone is settled</p>
+}
