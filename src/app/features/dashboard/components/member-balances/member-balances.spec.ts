@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { SquadShareStore } from '../../../../core/state/squad-share.store';
 import { DEMO_MEMBERS } from '../../../../shared/data/demo-data';
 import { MemberBalances } from './member-balances';
@@ -13,7 +14,10 @@ describe('MemberBalances', () => {
     rows().find((li) => li.querySelector('p')?.textContent?.includes(name)) as HTMLLIElement;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [MemberBalances] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [MemberBalances],
+      providers: [provideRouter([])],
+    }).compileComponents();
 
     store = TestBed.inject(SquadShareStore);
     store.selectMember(DEMO_MEMBERS[0].id); // Anna
@@ -47,6 +51,12 @@ describe('MemberBalances', () => {
     expect(label('Emma').classList).toContain('bg-app-bg');
     // Static classes survive alongside the bound ones.
     expect(label('Anna').classList).toContain('rounded-full');
+  });
+
+  it('links each name to the member’s details page', () => {
+    const link = rowFor('Clara').querySelector('a');
+    expect(link?.textContent?.trim()).toBe('Clara');
+    expect(link?.getAttribute('href')).toBe(`/members/${DEMO_MEMBERS[2].id}`);
   });
 
   it('highlights only the active member', () => {

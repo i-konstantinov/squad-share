@@ -60,7 +60,6 @@ export class MemberDetails {
     { initialValue: null },
   );
 
-  /** The member named in the URL, or null when no such member exists. */
   protected readonly member = computed(
     () => this.store.members().find((m) => m.id === this.memberId()) ?? null,
   );

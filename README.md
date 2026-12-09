@@ -43,6 +43,7 @@ Group data is held in memory only: refreshing the browser restores the demo data
 | `/select-member` | Member selection | Choose which demo member you are acting as. |
 | `/dashboard` | Overview | Requires an active member. |
 | `/expenses` | Expense history | Requires an active member. |
+| `/expenses/:id` | Expense details | Requires an active member. |
 | `/members` | Members | Requires an active member. |
 | `/members/:id` | Member details | Requires an active member. |
 | `/` | | Redirects to `/dashboard`. |
@@ -61,13 +62,13 @@ This is a demo "acting as" selection, not authentication.
 The overview shows:
 
 - **Group spending:** the total of all expenses.
-- **Recent expenses:** the five newest expenses, with payer, date and amount, and a link to the full history.
-- **Member balances:** each member's signed balance, labelled *Receives*, *Owes* or *Settled*, with the active member highlighted. When nobody has an outstanding balance, the card says so.
+- **Recent expenses:** the five newest expenses, with payer, date and amount, and a link to the full history. Each title links to that expense's details page.
+- **Member balances:** each member's signed balance, labelled *Receives*, *Owes* or *Settled*, with the active member highlighted. Each name links to that member's details page. When nobody has an outstanding balance, the card says so.
 - **Suggested settlements:** who should pay whom, and how much, to settle the group. These are propositions, not recorded payments, so the card offers no actions on them.
 
 ### Expense history
 
-The expenses page lists every expense, newest first, with its title, amount, payer and date. When someone other than the payer logged an expense, the row also names who added it.
+The expenses page lists every expense, newest first, with its title, amount, payer and date. When someone other than the payer logged an expense, the row also names who added it. Each title links to the expense's details page.
 
 **Add expense** opens a modal form:
 
@@ -83,6 +84,20 @@ The active member is recorded as the expense's creator. A failed submit shows an
 The entered amount is converted to integer cents by `parseEuroAmountToCents()`, which validates the text and combines the euro and cent digits with integer arithmetic, so no floating-point value is involved.
 
 A delete button appears only on expenses the active member paid for or created, mirroring the store's rule. Deleting asks for confirmation first.
+
+### Expense details
+
+The details page shows one expense in a single card:
+
+- **Header:** the title, with the date underneath, on the left, and the amount on the right.
+- **Paid by** and **Created by:** two small boxes, each linking to that member's details page.
+- **Breakdown:** each participant's calculated share, with the payer marked, and a total equal to the amount.
+  - The shares come from `calculateExpenseShares()`, the same function the balances use, so they always match.
+  - When the amount does not divide evenly, a note explains that the leftover cents go to the payer first, then to the other participants in a fixed order.
+  - When the payer is not one of the participants, the page says so.
+- **Delete:** only the payer or the creator sees **Delete expense**; everyone else sees who can delete it. Deleting asks for the same confirmation as on the expenses page, then returns to the expenses page.
+
+A URL with an unknown or deleted expense ID shows "Expense not found".
 
 ### Members
 
@@ -105,7 +120,7 @@ The details page, titled **Member Details**, shows:
 
 - **Name:** the active member can edit their own name here, with the same rules as when adding a member, except that keeping their current name is allowed. **Save** stores the trimmed name and confirms it. **Cancel** appears while the name has changed and restores it. On any other member's page, the name is shown read-only.
 - **Balance:** the signed net balance with its label, what the member paid, and their share of expenses.
-- **Expenses:** every expense the member paid for, takes part in or created, newest first, with the payer, date and amount. Each row is labelled with the member's roles in that expense (*Payer*, *Participant*, *Creator*), and a member can hold several.
+- **Expenses:** every expense the member paid for, takes part in or created, newest first, with the payer, date and amount. Each row is labelled with the member's roles in that expense (*Payer*, *Participant*, *Creator*), and a member can hold several. Each title links to the expense's details page.
 
 When the member has no expense history, the page also offers **Remove member from group**, to any active member, as the members page does. It asks for the same confirmation and uses the same logic: both pages remove members through `MemberRemovalService`. After someone else is removed, the app returns to the members page; after you remove yourself, it returns to member selection.
 
@@ -146,6 +161,7 @@ The menu closes on an item click, an outside click, Escape or navigation, and re
   - member selection, with a route guard on the other pages;
   - an overview with group spending, recent expenses, member balances and suggested settlements;
   - an expense history with adding (through a validated, accessible modal form) and deleting (with confirmation);
+  - an expense details page with payer, creator, each participant's share, and a delete action for the payer or creator;
   - a members page with balances, adding (through a modal form) and removing (with confirmation);
   - a member details page with the member's balance, their expenses labelled by role, editing your own name, and removing a member without expense history;
   - a header menu for navigating, switching member, clearing all expenses and resetting the demo data; and
@@ -169,7 +185,8 @@ src/app/
 │   └── theme/         ThemeService
 ├── features/
 │   ├── dashboard/                 overview page and its cards
-│   ├── expenses/                  expense history, expense form, models and utilities
+│   ├── expenses/                  expense history, expense form, expense details page,
+│   │                              models and utilities
 │   ├── members/                   members page, member form and details page, member model,
 │   │                              MemberRemovalService, calculateBalances(), balance status
 │   │                              and name validation
@@ -290,7 +307,7 @@ The active member is chosen with `selectMember()` and cleared with `logout()`. I
 | Action | Rule |
 | --- | --- |
 | Add an expense | Requires an active member. That member is recorded as the expense's `creatorId`, whether or not they paid for or take part in it. |
-| Delete an expense | Allowed only for the expense's payer or its creator. A participant who is neither cannot delete it, and the UI shows no delete button for them. |
+| Delete an expense | Allowed only for the expense's payer or its creator. A participant who is neither cannot delete it, and neither the expenses page nor the expense details page offers them a delete button. |
 | Add a member | Any active member can add one. The name must not be empty, blank or taken by another member. |
 | Rename a member | Only the member themselves, as the active member, can change their name; other members see it read-only. The new name must not be empty, blank or taken by another member. |
 | Remove a member | Any active member can remove a member, but only one with no expense history: they are not the payer, a participant or the creator of any expense. |
@@ -356,6 +373,7 @@ npm test -- --watch=false
 - the header menu: confirming before switching member or resetting the demo data, and doing nothing on cancel;
 - the overview cards: recent expenses (newest first, at most five), balance labels and highlighting, settlement propositions without actions, and their empty states;
 - the expense history: ordering, creator display, delete confirmation, store errors and the empty state;
+- the expense details page: title, date, amount, payer and creator, each participant's share (including leftover cents and a payer outside the split), Delete only for the payer or creator, deleting after confirmation, and an unknown expense;
 - the expense form: conversion to cents, defaults, validation messages, focus on the first problem, the error summary, labels and ARIA attributes, and closing without emitting;
 - the members page: balances, links to the details pages, which members can be removed and why, removal with confirmation (including removing yourself), adding through the modal, and store errors;
 - the member form: trimming, the name rules, focus on a failed submit, labels and ARIA attributes, and closing without emitting; and

@@ -3,11 +3,12 @@ import { Component, computed, inject } from '@angular/core';
 import { SquadShareStore } from '../../../../core/state/squad-share.store';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { sortExpensesNewestFirst } from '../../../expenses/utils/sort-expenses';
+import { RouterLink } from '@angular/router';
 
 export const RECENT_EXPENSES_LIMIT = 5;
 
 @Component({
-  imports: [DatePipe, MoneyPipe],
+  imports: [DatePipe, MoneyPipe, RouterLink],
   selector: 'app-recent-expenses',
   styleUrl: './recent-expenses.css',
   templateUrl: './recent-expenses.html',

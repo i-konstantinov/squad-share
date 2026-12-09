@@ -1,6 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { SquadShareStore } from '../../../../core/state/squad-share.store';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
+import { RouterLink } from '@angular/router';
 
 type BalanceStatus = 'receives' | 'owes' | 'settled';
 
@@ -18,7 +19,7 @@ const STATUS_CLASSES: Record<BalanceStatus, string> = {
 };
 
 @Component({
-  imports: [MoneyPipe],
+  imports: [MoneyPipe, RouterLink],
   selector: 'app-member-balances',
   styleUrl: './member-balances.css',
   templateUrl: './member-balances.html',

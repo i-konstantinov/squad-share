@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { SquadShareStore } from '../../../../core/state/squad-share.store';
 import { DEMO_MEMBERS } from '../../../../shared/data/demo-data';
 import { RECENT_EXPENSES_LIMIT, RecentExpenses } from './recent-expenses';
@@ -12,7 +13,10 @@ describe('RecentExpenses', () => {
   const titles = () => rows().map((li) => li.querySelector('p')?.textContent?.trim());
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [RecentExpenses] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [RecentExpenses],
+      providers: [provideRouter([])],
+    }).compileComponents();
 
     store = TestBed.inject(SquadShareStore);
     store.selectMember(DEMO_MEMBERS[0].id);
@@ -32,6 +36,12 @@ describe('RecentExpenses', () => {
     expect(taxi).toContain('Dec');
     expect(taxi).toContain('2026');
     expect(taxi).toContain('€10.00');
+  });
+
+  it('links each title to the expense’s details page', () => {
+    const link = rows()[0].querySelector('a');
+    expect(link?.textContent?.trim()).toBe('Taxi');
+    expect(link?.getAttribute('href')).toBe('/expenses/exp-3');
   });
 
   it(`shows at most ${RECENT_EXPENSES_LIMIT} expenses`, async () => {

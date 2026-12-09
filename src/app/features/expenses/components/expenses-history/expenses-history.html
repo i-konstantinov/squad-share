@@ -43,7 +43,13 @@
       @for (expense of expenses(); track expense.id) {
         <li class="flex items-center gap-4 py-4">
           <div class="min-w-0 flex-1">
-            <p class="truncate font-medium text-app-content">{{ expense.title }}</p>
+            <p class="truncate font-medium text-app-content">
+              <a
+                [routerLink]="['/expenses', expense.id]"
+                class="hover:text-indigo-600 hover:underline focus-visible:rounded focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none dark:hover:text-indigo-400"
+                >{{ expense.title }}</a
+              >
+            </p>
             <p class="mt-0.5 text-sm text-app-muted">
               Paid by {{ expense.payerName }} ·
               <time [attr.datetime]="expense.dateAdded">{{ expense.dateAdded | date: 'mediumDate' }}</time>
