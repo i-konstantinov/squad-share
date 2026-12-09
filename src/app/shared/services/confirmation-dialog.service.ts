@@ -32,7 +32,9 @@ export class ConfirmationDialogService {
       {
         bindings,
         role: 'alertdialog',
-        ariaLabel: options.title ?? 'Confirm action',
+        // Screen readers announce the title as the dialog's name and read the message with it.
+        ariaLabelledBy: 'confirmation-dialog-title',
+        ariaDescribedBy: 'confirmation-dialog-message',
         width: 'calc(100vw - 2rem)',
         maxWidth: '28rem',
         backdropClass: ['bg-slate-950/50', 'backdrop-blur-sm'],

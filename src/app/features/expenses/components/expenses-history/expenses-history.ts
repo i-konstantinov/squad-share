@@ -1,16 +1,19 @@
 import { Dialog } from '@angular/cdk/dialog';
 import { DatePipe } from '@angular/common';
-import { Component, computed, inject, outputBinding, signal } from '@angular/core';
+import { Component, computed, ElementRef, inject, outputBinding, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SquadShareStore } from '../../../../core/state/squad-share.store';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { ConfirmationDialogService } from '../../../../shared/services/confirmation-dialog.service';
+import { focusWithoutTabStop } from '../../../../shared/utils/focus';
+import { StatusToast } from '../../../../shared/components/status-toast/status-toast';
+import { statusNotice } from '../../../../shared/utils/status-notice';
 import { NewExpense } from '../../models/expense.models';
 import { sortExpensesNewestFirst } from '../../utils/sort-expenses';
 import { ExpenseForm } from '../expense-form/expense-form';
 
 @Component({
-  imports: [DatePipe, MoneyPipe, RouterLink],
+  imports: [DatePipe, MoneyPipe, RouterLink, StatusToast],
   selector: 'app-expenses-history',
   styleUrl: './expenses-history.css',
   templateUrl: './expenses-history.html',
@@ -19,6 +22,7 @@ export class ExpensesHistory {
   private readonly store = inject(SquadShareStore);
   private readonly confirmation = inject(ConfirmationDialogService);
   private readonly dialog = inject(Dialog);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
 
   private readonly memberNames = computed(
     () => new Map(this.store.members().map((m) => [m.id, m.name])),
@@ -39,10 +43,12 @@ export class ExpensesHistory {
   });
 
   protected readonly error = signal<string | null>(null);
+  /** Confirms a successful add or delete, on screen and to screen readers. */
+  protected readonly notice = statusNotice();
 
-  
   protected openExpenseForm(): void {
     this.error.set(null);
+    this.notice.clear();
 
     const ref = this.dialog.open(ExpenseForm, {
       disableClose: true,
@@ -65,6 +71,7 @@ export class ExpensesHistory {
   private addExpense(expense: NewExpense): void {
     try {
       this.store.addExpense(expense);
+      this.notice.show(`"${expense.title}" added.`);
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'Could not add the expense');
     }
@@ -72,6 +79,7 @@ export class ExpensesHistory {
 
   protected async deleteExpense(expense: { id: string; title: string }): Promise<void> {
     this.error.set(null);
+    this.notice.clear();
 
     const confirmed = await this.confirmation.confirm(
       `"${expense.title}" will be removed for everyone, and balances will be recalculated.`,
@@ -85,6 +93,11 @@ export class ExpensesHistory {
       this.store.removeExpense(expense.id);
     } catch (e) {
       this.error.set(e instanceof Error ? e.message : 'Could not delete the expense');
+      return;
     }
+
+    this.notice.show(`"${expense.title}" deleted.`);
+    // The row and its Delete button are gone, so focus would fall to the page body.
+    focusWithoutTabStop(this.host.querySelector<HTMLElement>('h2'));
   }
 }

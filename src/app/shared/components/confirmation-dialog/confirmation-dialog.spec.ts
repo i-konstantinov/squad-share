@@ -90,6 +90,19 @@ describe('ConfirmationDialogService', () => {
     await result;
   });
 
+  it('is named by its title and described by its message, for screen readers', async () => {
+    const result = service.confirm('Groceries will be removed.', { title: 'Delete expense?' });
+    TestBed.tick();
+
+    const dialog = document.querySelector('[role="alertdialog"]')!;
+    const textOf = (attr: string) => document.getElementById(dialog.getAttribute(attr)!)?.textContent?.trim();
+    expect(textOf('aria-labelledby')).toBe('Delete expense?');
+    expect(textOf('aria-describedby')).toBe('Groceries will be removed.');
+
+    dialogButton('Cancel').click();
+    await result;
+  });
+
   it('resolves true only when Confirm is clicked', async () => {
     const result = open();
     dialogButton('Leave').click();

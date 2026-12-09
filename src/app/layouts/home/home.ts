@@ -1,79 +1,67 @@
-import { OverlayRef } from '@angular/cdk/overlay';
-import {
-  Component,
-  DestroyRef,
-  inject,
-  signal,
-  TemplateRef,
-  viewChild,
-  ViewContainerRef,
-} from '@angular/core';
-import { RouterOutlet, Router, RouterLink } from '@angular/router';
-import { ThemeService } from '../../core/theme/theme.service';
-import { PopupMenuService } from '../../shared/services/popup-menu.service';
-import { ConfirmationDialogService } from '../../shared/services/confirmation-dialog.service';
+import { CdkMenu, CdkMenuItem, CdkMenuTrigger } from '@angular/cdk/menu';
+import { ConnectedPosition } from '@angular/cdk/overlay';
+import { afterNextRender, Component, ElementRef, inject, Injector } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { SquadShareStore } from '../../core/state/squad-share.store';
+import { ThemeService } from '../../core/theme/theme.service';
+import { ConfirmationDialogService } from '../../shared/services/confirmation-dialog.service';
+import { focusWithoutTabStop } from '../../shared/utils/focus';
+
+/**
+ * The menu runs an item's action and only then closes, returning focus to the Menu button.
+ * A dialog opened inside the action would remember the menu item (about to be removed) as the
+ * element to refocus when it closes, so actions that open one wait for the menu to close first.
+ */
+const afterMenuCloses = () => Promise.resolve();
 
 @Component({
-  imports: [RouterOutlet, RouterLink],
+  imports: [RouterOutlet, RouterLink, CdkMenu, CdkMenuItem, CdkMenuTrigger],
   selector: 'app-home',
   styleUrl: './home.css',
   templateUrl: './home.html',
 })
 export class Home {
-  private store = inject(SquadShareStore);
-  private router = inject(Router);
+  private readonly store = inject(SquadShareStore);
+  private readonly router = inject(Router);
   private readonly confirmation = inject(ConfirmationDialogService);
+  private readonly host: HTMLElement = inject(ElementRef).nativeElement;
+  private readonly injector = inject(Injector);
   protected readonly themeService = inject(ThemeService);
   protected readonly theme = this.themeService.theme;
 
-  private readonly menuService = inject(PopupMenuService);
-  private readonly viewContainerRef = inject(ViewContainerRef);
-  private readonly menuTemplate = viewChild.required<TemplateRef<unknown>>('menuTpl');
-
-  private menuRef: OverlayRef | null = null;
-  protected readonly menuOpen = signal(false);
+  // Below the Menu button, right edges aligned; flips above it when there is no room below.
+  protected readonly menuPositions: ConnectedPosition[] = [
+    { originX: 'end', originY: 'bottom', overlayX: 'end', overlayY: 'top', offsetY: 4 },
+    { originX: 'end', originY: 'top', overlayX: 'end', overlayY: 'bottom', offsetY: -4 },
+  ];
 
   constructor() {
-    inject(DestroyRef).onDestroy(() => this.closeMenu());
+    // In a single-page app the browser does not move focus on navigation, so focus would stay on
+    // the link that was just removed. Move it to the new page's heading, which screen readers
+    // announce. The first navigation of a page load is skipped: reading starts at the top then.
+    this.router.events
+      .pipe(
+        filter((e): e is NavigationEnd => e instanceof NavigationEnd && e.id > 1),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => {
+        afterNextRender(() => this.focusPageHeading(), { injector: this.injector });
+      });
   }
 
-  protected openMenu(trigger: HTMLElement): void {
-    if (this.menuRef) {
-      return;
-    }
-
-    const ref = this.menuService.open(trigger, this.menuTemplate(), this.viewContainerRef);
-    this.menuRef = ref;
-    this.menuOpen.set(true);
-
-    // Fires however the menu closes: item click, outside click, Escape or navigation.
-    ref.detachments().subscribe(() => {
-      this.menuRef = null;
-      this.menuOpen.set(false);
-      trigger.focus();
-    });
-
-    // Move keyboard focus into the menu.
-    ref.overlayElement.querySelector<HTMLElement>('button')?.focus();
-  }
-
-  protected closeMenu(): void {
-    this.menuRef?.dispose();
+  private focusPageHeading(): void {
+    const main = this.host.querySelector<HTMLElement>('main');
+    focusWithoutTabStop(main?.querySelector<HTMLElement>('h2') ?? main);
   }
 
   protected toggleTheme(): void {
     this.themeService.toggle();
-    this.closeMenu();
-  }
-
-  navigateTo(path: string) {
-    this.router.navigate([`/${path}`]);
-    this.closeMenu();
   }
 
   async logout(): Promise<void> {
-    this.closeMenu();
+    await afterMenuCloses();
 
     const confirmed = await this.confirmation.confirm(
       'You will go back to member selection. Expenses and balances stay as they are.',
@@ -89,7 +77,7 @@ export class Home {
   }
 
   async resetDemoData(): Promise<void> {
-    this.closeMenu();
+    await afterMenuCloses();
 
     const confirmed = await this.confirmation.confirm(
       'All members and expenses will be replaced with the demo data, and you will need to pick a member again. This cannot be undone.',
@@ -105,7 +93,7 @@ export class Home {
   }
 
   async clearExpenses(): Promise<void> {
-    this.closeMenu();
+    await afterMenuCloses();
 
     const confirmed = await this.confirmation.confirm(
       'Are you sure you want to clear all current expenses?',

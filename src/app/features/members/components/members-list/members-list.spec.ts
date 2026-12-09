@@ -115,6 +115,16 @@ describe('MembersList', () => {
     expect(router.navigate).not.toHaveBeenCalled();
   });
 
+  it('announces the removal and moves focus to the heading, since the focused row is gone', async () => {
+    await render(ANNA.id);
+
+    removeButtonFor('Emma')!.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('[role="status"]')?.textContent).toContain('Emma removed from the group.');
+    expect(document.activeElement).toBe(element.querySelector('h2'));
+  });
+
   it('keeps the member when the user cancels', async () => {
     confirm.mockResolvedValue(false);
     await render(ANNA.id);
@@ -189,6 +199,7 @@ describe('MembersList', () => {
       expect(rows().at(-1)?.textContent).toContain('Dave');
       expect(element.textContent).toContain('6 members');
       expect(removeButtonFor('Dave')).not.toBeNull(); // a new member has no expense history
+      expect(element.querySelector('[role="status"]')?.textContent).toContain('Dave added to the group.');
     });
 
     it('closes without adding anything on Cancel', async () => {

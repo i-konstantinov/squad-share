@@ -82,6 +82,16 @@ describe('ExpensesHistory', () => {
     expect(titles()).toEqual(['Taxi', 'Concert tickets']);
   });
 
+  it('announces the delete and moves focus to the heading, since the focused row is gone', async () => {
+    await render(ANNA.id);
+
+    deleteButtonFor('Groceries')!.click();
+    await fixture.whenStable();
+
+    expect(element.querySelector('[role="status"]')?.textContent).toContain('"Groceries" deleted.');
+    expect(document.activeElement).toBe(element.querySelector('h2'));
+  });
+
   it('keeps the expense when the user cancels', async () => {
     confirm.mockResolvedValue(false);
     await render(ANNA.id);
@@ -148,6 +158,7 @@ describe('ExpensesHistory', () => {
       expect(added).toMatchObject({ amountCents: 2490, payerId: BEN.id, creatorId: BEN.id });
       expect(titles()[0]).toBe('Pizza');
       expect(deleteButtonFor('Pizza')).not.toBeNull();
+      expect(element.querySelector('[role="status"]')?.textContent).toContain('"Pizza" added.');
     });
 
     it('closes without adding anything on Cancel', async () => {

@@ -1,5 +1,7 @@
+import { Component } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { provideRouter, Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { SquadShareStore } from '../../core/state/squad-share.store';
 import { DEMO_EXPENSES, DEMO_MEMBERS } from '../../shared/data/demo-data';
 import { ConfirmationDialogService } from '../../shared/services/confirmation-dialog.service';
@@ -32,6 +34,56 @@ describe('Home', () => {
 
   it('should create', () => {
     expect(component).toBeTruthy();
+  });
+
+  describe('menu', () => {
+    // The menu renders in the CDK overlay container at the end of <body>.
+    const trigger = () =>
+      Array.from(fixture.nativeElement.querySelectorAll('button') as NodeListOf<HTMLButtonElement>).find((b) =>
+        b.textContent?.includes('Menu'),
+      )!;
+    const items = () => Array.from(document.querySelectorAll<HTMLElement>('[role="menuitem"]'));
+    const item = (label: string) => items().find((i) => i.textContent?.trim() === label)!;
+
+    async function openMenu(): Promise<void> {
+      trigger().click();
+      await fixture.whenStable();
+    }
+
+    it('opens a menu of links and actions from the Menu button', async () => {
+      expect(trigger().getAttribute('aria-haspopup')).toBe('menu');
+      expect(trigger().getAttribute('aria-expanded')).toBe('false');
+
+      await openMenu();
+
+      expect(trigger().getAttribute('aria-expanded')).toBe('true');
+      expect(items().map((i) => i.textContent?.trim())).toEqual([
+        'Expenses',
+        'Members',
+        'Switch Member',
+        'Clear Expenses',
+        'Reset App State',
+        expect.stringMatching(/^(Dark|Light) theme$/),
+      ]);
+      expect(item('Expenses').getAttribute('href')).toBe('/expenses');
+      expect(item('Members').getAttribute('href')).toBe('/members');
+    });
+
+    it('closes before opening a confirmation, so the dialog can return focus to the Menu button', async () => {
+      let focusedWhenAsked: Element | null = null;
+      confirm.mockImplementation(async () => {
+        focusedWhenAsked = document.activeElement;
+        return false;
+      });
+      await openMenu();
+
+      item('Switch Member').click();
+      await fixture.whenStable();
+
+      expect(confirm).toHaveBeenCalledOnce();
+      expect(items()).toEqual([]);
+      expect(focusedWhenAsked).toBe(trigger());
+    });
   });
 
   describe('logout', () => {
@@ -81,5 +133,40 @@ describe('Home', () => {
       expect(store.activeMemberId()).toBe(DEMO_MEMBERS[0].id);
       expect(router.navigate).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe('Home focus on navigation', () => {
+  @Component({ template: '<h2>First page</h2>' })
+  class FirstPage {}
+
+  @Component({ template: '<h2>Second page</h2>' })
+  class SecondPage {}
+
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        provideRouter([
+          {
+            path: '',
+            component: Home,
+            children: [
+              { path: 'first', component: FirstPage },
+              { path: 'second', component: SecondPage },
+            ],
+          },
+        ]),
+      ],
+    });
+  });
+
+  it('leaves focus alone on the first page of a visit, then moves it to each new page heading', async () => {
+    const harness = await RouterTestingHarness.create('/first');
+    expect(document.activeElement?.textContent).not.toBe('First page');
+
+    await harness.navigateByUrl('/second');
+
+    expect(document.activeElement?.tagName).toBe('H2');
+    expect(document.activeElement?.textContent).toBe('Second page');
   });
 });

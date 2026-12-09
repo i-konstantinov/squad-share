@@ -1,5 +1,5 @@
 @import "tailwindcss";
-/* Positioning and backdrop styles for CDK overlays (used by PopupMenuService). */
+/* Positioning and backdrop styles for CDK overlays (dialogs and the header menu). */
 @import "@angular/cdk/overlay-prebuilt.css";
 
 /* Tailwind's `dark:` variant follows the app theme instead of the OS setting. */
@@ -32,6 +32,17 @@ html[data-theme="dark"] {
   --app-content: #f1f5f9;
   --app-muted: #94a3b8;
   --app-border: #334155;
+}
+
+/* Headings focused from script (focusWithoutTabStop) are not controls, so they get no focus ring. */
+main[tabindex="-1"]:focus,
+h2[tabindex="-1"]:focus {
+  outline: none;
+}
+
+/* Keep elements scrolled into view (e.g. on keyboard focus) clear of the sticky header in Home. */
+html {
+  scroll-padding-top: 5rem;
 }
 
 body {

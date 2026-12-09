@@ -11,8 +11,9 @@
     </div>
 
     <div class="min-w-0">
-      <h2 class="text-lg font-semibold text-app-content">{{ title() }}</h2>
-      <p class="mt-2 text-sm text-app-muted">{{ message() }}</p>
+      <!-- These ids name and describe the dialog (see ConfirmationDialogService); only one is open at a time. -->
+      <h2 id="confirmation-dialog-title" class="text-lg font-semibold text-app-content">{{ title() }}</h2>
+      <p id="confirmation-dialog-message" class="mt-2 text-sm text-app-muted">{{ message() }}</p>
     </div>
   </div>
 

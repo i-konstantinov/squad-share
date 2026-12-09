@@ -1,56 +1,47 @@
 <div class="min-h-dvh bg-app-bg text-app-content">
-  <header class="border-b border-app-border bg-app-surface">
+  <header class="border-b border-app-border bg-app-surface sticky top-0 z-10">
     <div class="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-      <h1 routerLink="/" class="text-3xl font-bold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 cursor-pointer">SquadShare</h1>
+      <h1 class="text-3xl font-bold">
+        <a routerLink="/" class="text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300">SquadShare</a>
+      </h1>
 
+      <!--
+        CDK menu: the trigger gets aria-haspopup="menu", aria-expanded and aria-controls; the menu
+        handles arrow keys, Home/End, typeahead, Escape and Tab, and returns focus to the trigger.
+        Clicking or activating an item closes the menu.
+      -->
       <button
-        #trigger
         type="button"
-        class="rounded-md border border-app-border px-3 py-1.5 text-sm text-app-muted hover:text-app-content cursor-pointer"
-        aria-haspopup="true"
-        [attr.aria-expanded]="menuOpen()"
-        (click)="openMenu(trigger)"
+        class="cursor-pointer rounded-md border border-app-border px-3 py-1.5 text-sm text-app-muted hover:text-app-content focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+        [cdkMenuTriggerFor]="menuTpl"
+        [cdkMenuPosition]="menuPositions"
       >
-        Menu ▾
+        Menu <span aria-hidden="true">▾</span>
       </button>
 
       <ng-template #menuTpl>
-        <div class="max-w-44 rounded-xl border border-app-border bg-app-surface p-1 text-app-content shadow-lg">
-          <button 
-          type="button"
-          class="w-full rounded-lg px-3 py-2 text-left text-sm text-app-content hover:bg-app-bg focus-visible:bg-app-bg focus-visible:outline-none"
-          (click)="navigateTo('expenses')"
-          >Expenses</button>
+        <div
+          cdkMenu
+          class="flex min-w-44 flex-col rounded-xl border border-app-border bg-app-surface p-1 text-app-content shadow-lg"
+        >
+          <a cdkMenuItem routerLink="/expenses" class="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm hover:bg-app-bg focus:bg-app-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-inset text-app-content">Expenses</a>
+          <a cdkMenuItem routerLink="/members" class="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm hover:bg-app-bg focus:bg-app-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-inset text-app-content">Members</a>
 
-          <button 
-          type="button"
-          class="w-full rounded-lg px-3 py-2 text-left text-sm text-app-content hover:bg-app-bg focus-visible:bg-app-bg focus-visible:outline-none"
-          (click)="navigateTo('members')"
-          >Members</button>
-
-          <button 
-          type="button"
-          class="w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 hover:bg-app-bg focus-visible:bg-app-bg focus-visible:outline-none"
-          (click)="logout()"
-          >Switch Member</button>
-
-          <button 
-          type="button"
-          class="w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 hover:bg-app-bg focus-visible:bg-app-bg focus-visible:outline-none"
-          (click)="clearExpenses()"
-          >Clear Expenses</button>
-
-          <button 
-          type="button"
-          class="w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 hover:bg-app-bg focus-visible:bg-app-bg focus-visible:outline-none"
-          (click)="resetDemoData()"
-          >Reset App State</button>
+          <button cdkMenuItem type="button" class="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm hover:bg-app-bg focus:bg-app-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-inset text-red-600 dark:text-red-400" (cdkMenuItemTriggered)="logout()">
+            Switch Member
+          </button>
+          <button cdkMenuItem type="button" class="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm hover:bg-app-bg focus:bg-app-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-inset text-red-600 dark:text-red-400" (cdkMenuItemTriggered)="clearExpenses()">
+            Clear Expenses
+          </button>
+          <button cdkMenuItem type="button" class="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm hover:bg-app-bg focus:bg-app-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-inset text-red-600 dark:text-red-400" (cdkMenuItemTriggered)="resetDemoData()">
+            Reset App State
+          </button>
 
           <button
+            cdkMenuItem
             type="button"
-            class="w-full rounded-lg px-3 py-2 text-left text-sm text-indigo-500 dark:text-indigo-400 hover:bg-app-bg focus-visible:bg-app-bg focus-visible:outline-none"
-            [attr.aria-label]="theme() === 'light' ? 'Switch to dark theme' : 'Switch to light theme'"
-            (click)="toggleTheme()"
+            class="w-full cursor-pointer rounded-lg px-3 py-2 text-left text-sm hover:bg-app-bg focus:bg-app-bg focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-inset text-indigo-600 dark:text-indigo-400"
+            (cdkMenuItemTriggered)="toggleTheme()"
           >
             {{ theme() === 'light' ? 'Dark' : 'Light' }} theme
           </button>

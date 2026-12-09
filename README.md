@@ -29,7 +29,7 @@ Group data is held in memory only: refreshing the browser restores the demo data
 ## Tech stack
 
 - **Angular 22** with standalone components, Signals and lazy-loaded routes.
-- **Angular CDK** for modal dialogs (`@angular/cdk/dialog`) and the header's pop-up menu (`@angular/cdk/overlay`).
+- **Angular CDK** for modal dialogs (`@angular/cdk/dialog`) and the header menu (`@angular/cdk/menu`).
 - **Angular reactive forms** for the expense and member forms.
 - **Tailwind CSS 4**, through PostCSS, with light and dark theme colors defined as CSS variables in `src/styles.css`.
 - **Vitest** with jsdom for unit tests, run through the Angular CLI (`ng test`).
@@ -85,6 +85,8 @@ The entered amount is converted to integer cents by `parseEuroAmountToCents()`, 
 
 A delete button appears only on expenses the active member paid for or created, mirroring the store's rule. Deleting asks for confirmation first.
 
+After an expense is added or deleted, a short confirmation such as "'Pizza' added." appears at the bottom of the screen. See [Accessibility](#accessibility).
+
 ### Expense details
 
 The details page shows one expense in a single card:
@@ -104,6 +106,8 @@ A URL with an unknown or deleted expense ID shows "Expense not found".
 The members page lists every member in group order, with their signed net balance and its *Receives*, *Owes* or *Settled* label; the label is hidden on narrow screens, where the sign shows the direction. The active member is marked "(you)", and each name links to that member's details page.
 
 Each row also says whether the member can be removed. A member who has paid for, takes part in or created any expense cannot be removed, and the row gives the number of such expenses. A member without expense history has a remove button, which asks for confirmation first. Removing yourself returns you to member selection.
+
+After a member is added or removed, a short confirmation appears at the bottom of the screen, as on the expenses page.
 
 **Add member** opens a modal form with a single **Name** field, which follows the same modal behaviour as the expense form. The name:
 
@@ -128,20 +132,34 @@ A URL with an unknown member ID shows "Member not found".
 
 ### Header menu
 
-The menu in the header of every page except member selection offers:
+The header stays at the top of the screen while the page scrolls. Its **SquadShare** title links to the overview, and its menu, on every page except member selection, offers:
 
-- **Expenses:** opens the expense history.
-- **Members:** opens the members page.
+- **Expenses:** a link to the expense history.
+- **Members:** a link to the members page.
 - **Switch Member:** after confirmation, clears the active member and returns to member selection. Expenses and balances are unchanged.
 - **Clear Expenses:** after a confirmation marked as destructive, removes every expense. Members and the active member are kept, so you stay on the current page and every balance becomes zero.
 - **Reset App State:** after a confirmation marked as destructive, restores the demo members and expenses and returns to member selection.
 - **Dark theme / Light theme:** toggles the color theme.
 
-The menu closes on an item click, an outside click, Escape or navigation, and returns focus to the menu button.
+The menu is built with the CDK menu, so it behaves like a standard menu: the arrow keys, Home and End move between items, typing a letter jumps to an item, and Enter or Space activates one. Choosing an item, Escape or Tab closes it and returns focus to the menu button; clicking outside also closes it. Items that ask for confirmation open the dialog only after the menu has closed, so the dialog returns focus to the menu button too.
 
 ### Theme
 
 `ThemeService` holds the theme as a signal and writes it to `<html data-theme="…">` and to Local Storage (`squad-share-theme`). With nothing stored, the system's `prefers-color-scheme` setting decides. A small inline script in `src/index.html` applies the same choice before the first paint, so the page does not flash the wrong theme. Tailwind's `dark:` variant follows `data-theme` rather than the operating-system setting.
+
+### Accessibility
+
+The app aims to work from the keyboard and with a screen reader:
+
+- **Page titles:** every route sets its own browser title, such as "Expenses · SquadShare".
+- **Focus after navigation:** after moving to another page, focus goes to the new page's heading, so screen readers announce it. The first page of a visit is left alone, so reading starts at the top.
+- **Focus after a delete:** after deleting an expense or removing a member from a list, focus moves to the page heading instead of being lost with the removed row.
+- **Confirmations:** after an add, delete or removal on the expenses and members pages, a toast at the bottom of the screen confirms it, for example "Emma removed from the group.". It floats over the page without moving the content, fades and slides in, and fades out after three seconds (it only fades when the system asks for reduced motion). It is a `role="status"` region, so screen readers announce it. The `statusNotice()` helper handles the timing, and `<app-status-toast>` shows it.
+- **Dialogs:** confirmations are alert dialogs named by their title and described by their message, with focus starting on **Cancel**. Forms use visible labels, inline errors linked to their fields, and an error summary on the expense form.
+- **Sticky header:** a scroll padding keeps elements that receive focus from being hidden under the header.
+- **Contrast:** text and link colors were chosen to meet the WCAG AA contrast ratio for normal text (4.5:1) in both themes.
+
+To try it with VoiceOver on macOS, press Cmd+F5. In Safari, links are reached with Tab only when **Settings → Advanced → Press Tab to highlight each item on a webpage** is on; otherwise use Option+Tab.
 
 ## Project status
 
@@ -164,7 +182,8 @@ The menu closes on an item click, an outside click, Escape or navigation, and re
   - an expense details page with payer, creator, each participant's share, and a delete action for the payer or creator;
   - a members page with balances, adding (through a modal form) and removing (with confirmation);
   - a member details page with the member's balance, their expenses labelled by role, editing your own name, and removing a member without expense history;
-  - a header menu for navigating, switching member, clearing all expenses and resetting the demo data; and
+  - a header menu for navigating, switching member, clearing all expenses and resetting the demo data;
+  - accessibility support: page titles, focus management, announced confirmations and keyboard-operable menus and dialogs; and
   - light and dark themes, with the choice saved between visits.
 - Unit tests for the domain functions, the store, the utilities and the UI components.
 
@@ -196,10 +215,11 @@ src/app/
 ├── layouts/
 │   └── home/          header, menu and outlet for the member pages
 └── shared/
-    ├── components/    confirmation dialog
+    ├── components/    confirmation dialog and status toast
     ├── data/          demo members and expenses
     ├── pipes/         money pipe
-    └── services/      confirmation dialog and pop-up menu services
+    ├── services/      confirmation dialog service
+    └── utils/         focus helper and status notice
 ```
 
 ## Core financial model
@@ -364,17 +384,19 @@ npm test -- --watch=false
 - parsing euro amounts into integer cents, and rejecting malformed amounts;
 - sorting expenses newest first without modifying the input;
 - formatting cents as plain and signed currency;
-- choosing, toggling and saving the theme, and ignoring invalid stored values; and
-- the confirmation dialog resolving only on Confirm, and not on Cancel, Escape or a backdrop click.
+- choosing, toggling and saving the theme, and ignoring invalid stored values;
+- the confirmation dialog resolving only on Confirm, and not on Cancel, Escape or a backdrop click, and being named and described by its title and message; and
+- the status notice hiding after its duration, then clearing once faded, and restarting for a new message.
 
 ### UI components
 
 - member selection: listing members, disabling Continue until a choice is made, and showing a refused selection's error;
-- the header menu: confirming before switching member or resetting the demo data, and doing nothing on cancel;
+- the header menu: its menu items and links, closing before a confirmation opens, confirming before switching member or resetting the demo data, and doing nothing on cancel;
+- focus moving to the new page's heading after navigation, but not on the first page of a visit;
 - the overview cards: recent expenses (newest first, at most five), balance labels and highlighting, settlement propositions without actions, and their empty states;
-- the expense history: ordering, creator display, delete confirmation, store errors and the empty state;
+- the expense history: ordering, creator display, delete confirmation, the confirmation toast and focus after a delete, store errors and the empty state;
 - the expense details page: title, date, amount, payer and creator, each participant's share (including leftover cents and a payer outside the split), Delete only for the payer or creator, deleting after confirmation, and an unknown expense;
 - the expense form: conversion to cents, defaults, validation messages, focus on the first problem, the error summary, labels and ARIA attributes, and closing without emitting;
-- the members page: balances, links to the details pages, which members can be removed and why, removal with confirmation (including removing yourself), adding through the modal, and store errors;
+- the members page: balances, links to the details pages, which members can be removed and why, removal with confirmation (including removing yourself), the confirmation toast and focus after a removal, adding through the modal, and store errors;
 - the member form: trimming, the name rules, focus on a failed submit, labels and ARIA attributes, and closing without emitting; and
 - the member details page: balance, expenses with role labels, the read-only name for other members, saving, validating and cancelling your own name, removal only without expense history (confirming, cancelling, removing yourself and store errors), and an unknown member.
