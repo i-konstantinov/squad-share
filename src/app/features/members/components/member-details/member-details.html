@@ -1,0 +1,194 @@
+<header class="mb-6">
+  <a
+    routerLink="/members"
+    class="text-sm font-medium text-indigo-500 hover:text-indigo-400 dark:text-indigo-400 dark:hover:text-indigo-300"
+  >
+    ← Members
+  </a>
+  <div class="mt-2 flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h2 class="text-2xl font-bold text-app-content">Member Details</h2>
+      @if (member(); as m) {
+        <p class="mt-1 text-sm text-app-muted">
+          {{ m.name }}
+          @if (isActive()) {
+            <span class="text-indigo-600 dark:text-indigo-400">(you)</span>
+          }
+        </p>
+      }
+    </div>
+
+    <!-- Shown only to members without expense history, mirroring SquadShareStore.removeMember(). -->
+    @if (canRemove()) {
+      <button
+        type="button"
+        class="flex cursor-pointer items-center gap-1.5 rounded-lg border border-red-300 bg-app-surface px-4 py-2 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:ring-offset-2 focus-visible:ring-offset-app-bg focus-visible:outline-none dark:border-red-500/40 dark:text-red-400 dark:hover:bg-red-500/10"
+        (click)="removeMember()"
+      >
+        <svg class="size-4" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path
+            fill-rule="evenodd"
+            d="M8.75 1A2.75 2.75 0 0 0 6 3.75v.443c-.795.077-1.584.176-2.365.298a.75.75 0 1 0 .23 1.482l.149-.022.841 10.518A2.75 2.75 0 0 0 7.596 19h4.807a2.75 2.75 0 0 0 2.742-2.53l.841-10.52.149.023a.75.75 0 0 0 .23-1.482A41.03 41.03 0 0 0 14 4.193V3.75A2.75 2.75 0 0 0 11.25 1h-2.5ZM10 4c.84 0 1.673.025 2.5.075V3.75c0-.69-.56-1.25-1.25-1.25h-2.5c-.69 0-1.25.56-1.25 1.25v.325C8.327 4.025 9.16 4 10 4ZM8.58 7.72a.75.75 0 0 0-1.5.06l.3 7.5a.75.75 0 1 0 1.5-.06l-.3-7.5Zm4.34.06a.75.75 0 1 0-1.5-.06l-.3 7.5a.75.75 0 1 0 1.5.06l.3-7.5Z"
+            clip-rule="evenodd"
+          />
+        </svg>
+        Remove member from group
+      </button>
+    }
+  </div>
+</header>
+
+@if (removeError(); as message) {
+  <p
+    role="alert"
+    class="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
+  >
+    {{ message }}
+  </p>
+}
+
+@if (member(); as member) {
+  <div class="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+    <section
+      aria-labelledby="member-details-name-title"
+      class="rounded-2xl border border-app-border bg-app-surface p-6 shadow-sm"
+    >
+      <h3 id="member-details-name-title" class="text-lg font-semibold text-app-content">
+        {{ isActive() ? 'Edit name' : 'Name' }}
+      </h3>
+
+      @if (!isActive()) {
+        <p class="mt-4 text-base font-medium text-app-content">{{ member.name }}</p>
+        <p class="mt-1 text-sm text-app-muted">Only {{ member.name }} can change their name.</p>
+      } @else {
+        <form [formGroup]="form" (ngSubmit)="save()" novalidate class="mt-4 flex flex-col gap-4">
+          @let nameInvalid = showError(form.controls.name);
+          <div class="flex flex-col gap-1.5">
+            <label for="member-details-name" class="text-sm font-medium text-app-muted">Name</label>
+            <p id="member-details-name-hint" class="text-xs text-app-muted">
+              Required, up to {{ nameMaxLength }} characters.
+            </p>
+            <input
+              id="member-details-name"
+              type="text"
+              formControlName="name"
+              autocomplete="off"
+              aria-required="true"
+              [attr.maxlength]="nameMaxLength"
+              class="w-full rounded-lg border bg-app-bg px-4 py-2.5 text-base text-app-content placeholder:text-app-muted focus:ring-2 focus:outline-none"
+              [class]="nameInvalid ? 'border-red-500 focus:ring-red-500/30' : 'border-app-border focus:border-indigo-500 focus:ring-indigo-500/30'"
+              [attr.aria-invalid]="nameInvalid || null"
+              [attr.aria-describedby]="nameInvalid ? 'member-details-name-hint member-details-name-error' : 'member-details-name-hint'"
+            />
+            @if (nameInvalid) {
+              <p id="member-details-name-error" class="text-sm text-red-600 dark:text-red-400">
+                <span class="sr-only">Error: </span>{{ errorMessage() }}
+              </p>
+            }
+          </div>
+  
+          @if (error(); as message) {
+            <p
+              role="alert"
+              class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300"
+            >
+              {{ message }}
+            </p>
+          }
+  
+          <div class="flex flex-wrap items-center gap-2">
+            <button
+              type="submit"
+              class="cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-app-surface focus-visible:outline-none"
+            >
+              Save
+            </button>
+            @if (hasChanges()) {
+              <button
+                type="button"
+                class="cursor-pointer rounded-lg border border-app-border bg-app-surface px-4 py-2 text-sm font-medium text-app-content transition-colors hover:bg-app-bg focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-app-surface focus-visible:outline-none"
+                (click)="resetForm()"
+              >
+                Cancel
+              </button>
+            }
+            <!-- Always rendered, so screen readers announce the message when it appears. -->
+            <p role="status" class="text-sm text-emerald-700 dark:text-emerald-300">
+              {{ saved() ? 'Name saved.' : '' }}
+            </p>
+          </div>
+        </form>
+      }
+    </section>
+
+    <!-- Balance -->
+    <section
+      aria-labelledby="member-details-balance-title"
+      class="rounded-2xl border border-app-border bg-app-surface p-6 shadow-sm"
+    >
+      <h3 id="member-details-balance-title" class="text-lg font-semibold text-app-content">Balance</h3>
+
+      @let b = balance();
+      <div class="mt-4 flex items-center gap-3">
+        <p class="text-3xl font-semibold tabular-nums text-app-content">{{ b.balanceCents | money: 'signed' }}</p>
+        <span class="rounded-full px-2 py-0.5 text-xs font-medium" [class]="b.statusClasses">
+          {{ b.statusLabel }}
+        </span>
+      </div>
+
+      <dl class="mt-4 grid grid-cols-2 gap-4 border-t border-app-border pt-4 text-sm">
+        <div>
+          <dt class="text-app-muted">Paid</dt>
+          <dd class="mt-0.5 font-semibold tabular-nums text-app-content">{{ b.paidCents | money }}</dd>
+        </div>
+        <div>
+          <dt class="text-app-muted">Share of expenses</dt>
+          <dd class="mt-0.5 font-semibold tabular-nums text-app-content">{{ b.shareCents | money }}</dd>
+        </div>
+      </dl>
+    </section>
+  </div>
+
+  <!-- Expenses -->
+  <section
+    aria-labelledby="member-details-expenses-title"
+    class="rounded-2xl border border-app-border bg-app-surface px-6 pt-6 pb-2 shadow-sm"
+  >
+    <h3 id="member-details-expenses-title" class="text-lg font-semibold text-app-content">Expenses</h3>
+    <p class="mt-1 text-sm text-app-muted">
+      {{ expenses().length }} {{ expenses().length === 1 ? 'expense' : 'expenses' }} this member paid for, takes part in or created
+    </p>
+
+    @if (expenses().length) {
+      <ul class="mt-2 divide-y divide-app-border">
+        @for (expense of expenses(); track expense.id) {
+          <li class="flex items-center gap-4 py-4">
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-medium text-app-content">{{ expense.title }}</p>
+              <p class="mt-0.5 text-sm text-app-muted">
+                Paid by {{ expense.payerName }} ·
+                <time [attr.datetime]="expense.dateAdded">{{ expense.dateAdded | date: 'mediumDate' }}</time>
+              </p>
+              <ul class="mt-1.5 flex flex-wrap gap-1.5" aria-label="Roles in this expense">
+                @for (role of expense.roles; track role.role) {
+                  <li class="rounded-full px-2 py-0.5 text-xs font-medium" [class]="role.classes">
+                    {{ role.label }}
+                  </li>
+                }
+              </ul>
+            </div>
+
+            <p class="shrink-0 font-semibold tabular-nums text-app-content">{{ expense.amountCents | money }}</p>
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="py-4 text-sm text-app-muted">No expenses yet</p>
+    }
+  </section>
+} @else {
+  <section class="rounded-2xl border border-app-border bg-app-surface p-6 shadow-sm">
+    <p class="font-medium text-app-content">Member not found</p>
+    <p class="mt-1 text-sm text-app-muted">They may have been removed from the group.</p>
+  </section>
+}

@@ -30,7 +30,7 @@ Group data is held in memory only: refreshing the browser restores the demo data
 
 - **Angular 22** with standalone components, Signals and lazy-loaded routes.
 - **Angular CDK** for modal dialogs (`@angular/cdk/dialog`) and the header's pop-up menu (`@angular/cdk/overlay`).
-- **Angular reactive forms** for the expense form.
+- **Angular reactive forms** for the expense and member forms.
 - **Tailwind CSS 4**, through PostCSS, with light and dark theme colors defined as CSS variables in `src/styles.css`.
 - **Vitest** with jsdom for unit tests, run through the Angular CLI (`ng test`).
 
@@ -43,10 +43,12 @@ Group data is held in memory only: refreshing the browser restores the demo data
 | `/select-member` | Member selection | Choose which demo member you are acting as. |
 | `/dashboard` | Overview | Requires an active member. |
 | `/expenses` | Expense history | Requires an active member. |
+| `/members` | Members | Requires an active member. |
+| `/members/:id` | Member details | Requires an active member. |
 | `/` | | Redirects to `/dashboard`. |
 | anything else | | Redirects to `/`. |
 
-`memberSessionGuard` protects the overview and expense pages: with no active member it redirects to `/select-member`. Because state is in memory, a page reload always clears the active member and ends up there.
+`memberSessionGuard` protects every page except member selection: with no active member it redirects to `/select-member`. Because state is in memory, a page reload always clears the active member and ends up there.
 
 ### Member selection
 
@@ -82,11 +84,39 @@ The entered amount is converted to integer cents by `parseEuroAmountToCents()`, 
 
 A delete button appears only on expenses the active member paid for or created, mirroring the store's rule. Deleting asks for confirmation first.
 
+### Members
+
+The members page lists every member in group order, with their signed net balance and its *Receives*, *Owes* or *Settled* label; the label is hidden on narrow screens, where the sign shows the direction. The active member is marked "(you)", and each name links to that member's details page.
+
+Each row also says whether the member can be removed. A member who has paid for, takes part in or created any expense cannot be removed, and the row gives the number of such expenses. A member without expense history has a remove button, which asks for confirmation first. Removing yourself returns you to member selection.
+
+**Add member** opens a modal form with a single **Name** field, which follows the same modal behaviour as the expense form. The name:
+
+- is required and cannot be blank;
+- has at most 20 characters;
+- has surrounding whitespace trimmed; and
+- must not belong to another member. This check is case-sensitive, as in the store.
+
+The add form and the details page share these rules from `member-name-validation.ts`. The new member is added at the end of the list.
+
+### Member details
+
+The details page, titled **Member Details**, shows:
+
+- **Name:** the active member can edit their own name here, with the same rules as when adding a member, except that keeping their current name is allowed. **Save** stores the trimmed name and confirms it. **Cancel** appears while the name has changed and restores it. On any other member's page, the name is shown read-only.
+- **Balance:** the signed net balance with its label, what the member paid, and their share of expenses.
+- **Expenses:** every expense the member paid for, takes part in or created, newest first, with the payer, date and amount. Each row is labelled with the member's roles in that expense (*Payer*, *Participant*, *Creator*), and a member can hold several.
+
+When the member has no expense history, the page also offers **Remove member from group**, to any active member, as the members page does. It asks for the same confirmation and uses the same logic: both pages remove members through `MemberRemovalService`. After someone else is removed, the app returns to the members page; after you remove yourself, it returns to member selection.
+
+A URL with an unknown member ID shows "Member not found".
+
 ### Header menu
 
-The menu in the header of the overview and expense pages offers:
+The menu in the header of every page except member selection offers:
 
 - **Expenses:** opens the expense history.
+- **Members:** opens the members page.
 - **Switch Member:** after confirmation, clears the active member and returns to member selection. Expenses and balances are unchanged.
 - **Clear Expenses:** after a confirmation marked as destructive, removes every expense. Members and the active member are kept, so you stay on the current page and every balance becomes zero.
 - **Reset App State:** after a confirmation marked as destructive, restores the demo members and expenses and returns to member selection.
@@ -108,7 +138,7 @@ The menu closes on an item click, an outside click, Escape or navigation, and re
 - Exact-pair-first greedy settlement propositions.
 - Validation of financial inputs and preservation of input data.
 - Application state in a Signals-based store (`SquadShareStore`), preloaded with demo data:
-  - adding and removing members;
+  - adding, renaming and removing members, with each member able to rename only themselves;
   - adding and deleting expenses, with expense-ownership rules;
   - selecting and clearing the active member; and
   - demo-management actions to clear expenses or restore the demo data.
@@ -116,13 +146,14 @@ The menu closes on an item click, an outside click, Escape or navigation, and re
   - member selection, with a route guard on the other pages;
   - an overview with group spending, recent expenses, member balances and suggested settlements;
   - an expense history with adding (through a validated, accessible modal form) and deleting (with confirmation);
-  - a header menu for switching member, clearing all expenses and resetting the demo data; and
+  - a members page with balances, adding (through a modal form) and removing (with confirmation);
+  - a member details page with the member's balance, their expenses labelled by role, editing your own name, and removing a member without expense history;
+  - a header menu for navigating, switching member, clearing all expenses and resetting the demo data; and
   - light and dark themes, with the choice saved between visits.
 - Unit tests for the domain functions, the store, the utilities and the UI components.
 
 ### Planned
 
-- UI for adding and removing members. The store supports both, but no page offers them yet; the group is always the demo members.
 - Optional persistence of group data, such as Local Storage.
 - Optional payment tracking for partial or completed repayments. A `Payment` model is defined but not yet used.
 
@@ -139,7 +170,9 @@ src/app/
 ├── features/
 │   ├── dashboard/                 overview page and its cards
 │   ├── expenses/                  expense history, expense form, models and utilities
-│   ├── members/                   member model and calculateBalances()
+│   ├── members/                   members page, member form and details page, member model,
+│   │                              MemberRemovalService, calculateBalances(), balance status
+│   │                              and name validation
 │   ├── payments/                  Payment model (not yet used)
 │   ├── select-member/             member selection page
 │   └── settlement-propositions/   model and calculateSettlements()
@@ -258,7 +291,9 @@ The active member is chosen with `selectMember()` and cleared with `logout()`. I
 | --- | --- |
 | Add an expense | Requires an active member. That member is recorded as the expense's `creatorId`, whether or not they paid for or take part in it. |
 | Delete an expense | Allowed only for the expense's payer or its creator. A participant who is neither cannot delete it, and the UI shows no delete button for them. |
-| Remove a member | Allowed only if the member has no expense history: they are not the payer, a participant or the creator of any expense. Not yet available in the UI. |
+| Add a member | Any active member can add one. The name must not be empty, blank or taken by another member. |
+| Rename a member | Only the member themselves, as the active member, can change their name; other members see it read-only. The new name must not be empty, blank or taken by another member. |
+| Remove a member | Any active member can remove a member, but only one with no expense history: they are not the payer, a participant or the creator of any expense. |
 
 ### Demo-management actions
 
@@ -299,6 +334,7 @@ npm test -- --watch=false
 
 - initial demo state, and computed balances and settlements;
 - adding members, and rejecting empty, blank or duplicate names;
+- renaming members: only the active member can rename themselves, keeping their own name is allowed, and empty, blank or taken names are rejected;
 - adding expenses, with the active member recorded as creator;
 - rejecting invalid expenses while leaving the store unchanged;
 - expense deletion by payer or creator only;
@@ -320,4 +356,7 @@ npm test -- --watch=false
 - the header menu: confirming before switching member or resetting the demo data, and doing nothing on cancel;
 - the overview cards: recent expenses (newest first, at most five), balance labels and highlighting, settlement propositions without actions, and their empty states;
 - the expense history: ordering, creator display, delete confirmation, store errors and the empty state;
-- the expense form: conversion to cents, defaults, validation messages, focus on the first problem, the error summary, labels and ARIA attributes, and closing without emitting.
+- the expense form: conversion to cents, defaults, validation messages, focus on the first problem, the error summary, labels and ARIA attributes, and closing without emitting;
+- the members page: balances, links to the details pages, which members can be removed and why, removal with confirmation (including removing yourself), adding through the modal, and store errors;
+- the member form: trimming, the name rules, focus on a failed submit, labels and ARIA attributes, and closing without emitting; and
+- the member details page: balance, expenses with role labels, the read-only name for other members, saving, validating and cancelling your own name, removal only without expense history (confirming, cancelling, removing yourself and store errors), and an unknown member.

@@ -135,6 +135,8 @@ describe('SquadShareStore', () => {
 
             expect(lastExpense().creatorId).toBe('memb-3');
             expect(lastExpense().payerId).toBe('memb-4');
+            // Logging an expense for others costs the creator nothing
+            expect(balanceOf('memb-3')).toBe(-3934);
         });
 
         it('should trim the expense title', () => {
@@ -202,6 +204,58 @@ describe('SquadShareStore', () => {
 
             expect(snapshot()).toEqual(before);
             expect(store.expenses()).toEqual(DEMO_EXPENSES);
+        });
+    });
+
+    describe('renameMember', () => {
+        it('should let the active member rename themselves, keeping their id, position and expenses', () => {
+            store.selectMember('memb-2');
+            const balancesBefore = store.balances();
+
+            store.renameMember('memb-2', 'Benjamin');
+
+            expect(store.members()[1]).toEqual({ id: 'memb-2', name: 'Benjamin' });
+            expect(store.members().length).toBe(DEMO_MEMBERS.length);
+            expect(store.expenses()).toEqual(DEMO_EXPENSES);
+            expect(store.balances()).toEqual(balancesBefore);
+            expect(store.activeMember()).toEqual({ id: 'memb-2', name: 'Benjamin' });
+        });
+
+        it('should allow keeping the current name', () => {
+            store.selectMember('memb-1');
+            store.renameMember('memb-1', 'Anna');
+            expect(store.members()).toEqual(DEMO_MEMBERS);
+        });
+
+        it('should not let a member rename someone else', () => {
+            store.selectMember('memb-1');
+
+            expect(() => store.renameMember('memb-2', 'Benjamin'))
+                .toThrow('Only the member can edit their own name');
+            expect(store.members()).toEqual(DEMO_MEMBERS);
+        });
+
+        it('should not let anyone rename a member when no member is active', () => {
+            expect(() => store.renameMember('memb-1', 'Annie')).toThrow('No active member selected');
+            expect(store.members()).toEqual(DEMO_MEMBERS);
+        });
+
+        it.each([
+            ['empty', '', 'Name value missing'],
+            ['blank', '   ', 'Name cannot be blank'],
+            ['taken by another member', 'Ben', 'Name already taken']
+        ])('should throw and keep members unchanged when the name is %s', (_, name, message) => {
+            store.selectMember('memb-1');
+
+            expect(() => store.renameMember('memb-1', name)).toThrow(message);
+            expect(store.members()).toEqual(DEMO_MEMBERS);
+        });
+
+        it('should throw when the member does not exist', () => {
+            store.selectMember('memb-1');
+
+            expect(() => store.renameMember('memb-unknown', 'Dave')).toThrow('Member not found');
+            expect(store.members()).toEqual(DEMO_MEMBERS);
         });
     });
 
@@ -350,6 +404,17 @@ describe('SquadShareStore', () => {
             expect(expense.payerId).not.toBe('memb-1');
 
             store.selectMember('memb-1');
+            store.removeExpense(expense.id);
+
+            expect(store.expenses()).toEqual(DEMO_EXPENSES);
+        });
+
+        it('should let the creator delete an expense they neither paid for nor take part in', () => {
+            const expense = addExpenseAs('memb-3');
+            expect(expense.payerId).not.toBe('memb-3');
+            expect(expense.participantIds).not.toContain('memb-3');
+
+            store.selectMember('memb-3');
             store.removeExpense(expense.id);
 
             expect(store.expenses()).toEqual(DEMO_EXPENSES);

@@ -1,0 +1,69 @@
+<form
+  [formGroup]="form"
+  (ngSubmit)="submit()"
+  novalidate
+  class="flex max-h-[calc(100dvh-2rem)] flex-col rounded-2xl border border-app-border bg-app-surface text-app-content shadow-xl"
+>
+  <!-- Header -->
+  <div class="flex items-center justify-between gap-4 border-b border-app-border px-6 py-4">
+    <h2 id="member-form-title" class="text-lg font-semibold text-app-content">Add member</h2>
+    <button
+      type="button"
+      aria-label="Close"
+      class="-mr-2 flex size-8 cursor-pointer items-center justify-center rounded-lg text-app-muted transition-colors hover:bg-app-bg hover:text-app-content focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:outline-none"
+      (click)="cancel()"
+    >
+      <svg class="size-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+        <path
+          d="M6.28 5.22a.75.75 0 0 0-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 1 0 1.06 1.06L10 11.06l3.72 3.72a.75.75 0 1 0 1.06-1.06L11.06 10l3.72-3.72a.75.75 0 0 0-1.06-1.06L10 8.94 6.28 5.22Z"
+        />
+      </svg>
+    </button>
+  </div>
+
+  <!-- Field -->
+  <div class="flex flex-col gap-5 overflow-y-auto px-6 py-5">
+    @let nameInvalid = showError(form.controls.name);
+    <div class="flex flex-col gap-1.5">
+      <label for="member-name" class="text-sm font-medium text-app-muted">Name</label>
+      <p id="member-name-hint" class="text-xs text-app-muted">
+        Required, up to {{ nameMaxLength }} characters.
+      </p>
+      <input
+        id="member-name"
+        type="text"
+        formControlName="name"
+        autocomplete="off"
+        placeholder="e.g. Dave"
+        aria-required="true"
+        [attr.maxlength]="nameMaxLength"
+        class="w-full rounded-lg border bg-app-bg px-4 py-2.5 text-base text-app-content placeholder:text-app-muted focus:ring-2 focus:outline-none"
+        [class]="nameInvalid ? 'border-red-500 focus:ring-red-500/30' : 'border-app-border focus:border-indigo-500 focus:ring-indigo-500/30'"
+        [attr.aria-invalid]="nameInvalid || null"
+        [attr.aria-describedby]="nameInvalid ? 'member-name-hint member-name-error' : 'member-name-hint'"
+      />
+      @if (nameInvalid) {
+        <p id="member-name-error" class="text-sm text-red-600 dark:text-red-400">
+          <span class="sr-only">Error: </span>{{ errorMessage() }}
+        </p>
+      }
+    </div>
+  </div>
+
+  <!-- Actions -->
+  <div class="flex flex-col-reverse gap-2 border-t border-app-border px-6 py-4 sm:flex-row sm:justify-end">
+    <button
+      type="button"
+      class="cursor-pointer rounded-lg border border-app-border bg-app-surface px-4 py-2 text-sm font-medium text-app-content transition-colors hover:bg-app-bg focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-app-surface focus-visible:outline-none"
+      (click)="cancel()"
+    >
+      Cancel
+    </button>
+    <button
+      type="submit"
+      class="cursor-pointer rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-indigo-500 focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 focus-visible:ring-offset-app-surface focus-visible:outline-none"
+    >
+      Submit
+    </button>
+  </div>
+</form>

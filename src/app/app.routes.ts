@@ -31,7 +31,19 @@ export const routes: Routes = [
                 loadComponent: () => 
                     import('./features/expenses/components/expenses-history/expenses-history')
                         .then(m => m.ExpensesHistory)
-            }
+            },
+            {
+                path: 'members',
+                loadComponent: () => 
+                    import('./features//members/components/members-list/members-list')
+                        .then(m => m.MembersList)
+            },
+            {
+                path: 'members/:id',
+                loadComponent: () => 
+                    import('./features//members/components/member-details/member-details')
+                        .then(m => m.MemberDetails)
+            },
         ]
     },
     {

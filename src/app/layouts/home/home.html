@@ -24,6 +24,12 @@
 
           <button 
           type="button"
+          class="w-full rounded-lg px-3 py-2 text-left text-sm text-app-content hover:bg-app-bg focus-visible:bg-app-bg focus-visible:outline-none"
+          (click)="navigateTo('members')"
+          >Members</button>
+
+          <button 
+          type="button"
           class="w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 hover:bg-app-bg focus-visible:bg-app-bg focus-visible:outline-none"
           (click)="logout()"
           >Switch Member</button>
