@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Positioning and backdrop styles for CDK overlays (used by PopupMenuService). */
+@import "@angular/cdk/overlay-prebuilt.css";
 
 /* Tailwind's `dark:` variant follows the app theme instead of the OS setting. */
 @custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));

@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { SquadShareStore } from '../../../../core/state/squad-share.store';
 import { DEMO_MEMBERS } from '../../../../shared/data/demo-data';
 import { Dashboard } from './dashboard';
@@ -11,7 +12,10 @@ describe('Dashboard', () => {
   const header = () => element.querySelector('header') as HTMLElement;
 
   beforeEach(async () => {
-    await TestBed.configureTestingModule({ imports: [Dashboard] }).compileComponents();
+    await TestBed.configureTestingModule({
+      imports: [Dashboard],
+      providers: [provideRouter([])],
+    }).compileComponents();
 
     store = TestBed.inject(SquadShareStore);
     store.selectMember(DEMO_MEMBERS[1].id); // Ben

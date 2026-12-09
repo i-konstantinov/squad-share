@@ -2,6 +2,7 @@ import { DatePipe } from '@angular/common';
 import { Component, computed, inject } from '@angular/core';
 import { SquadShareStore } from '../../../../core/state/squad-share.store';
 import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
+import { sortExpensesNewestFirst } from '../../../expenses/utils/sort-expenses';
 
 export const RECENT_EXPENSES_LIMIT = 5;
 
@@ -19,8 +20,7 @@ export class RecentExpenses {
   );
 
   protected readonly expenses = computed(() =>
-    [...this.store.expenses()]
-      .sort((a, b) => b.dateAdded.localeCompare(a.dateAdded))
+    sortExpensesNewestFirst(this.store.expenses())
       .slice(0, RECENT_EXPENSES_LIMIT)
       .map((expense) => ({
         ...expense,

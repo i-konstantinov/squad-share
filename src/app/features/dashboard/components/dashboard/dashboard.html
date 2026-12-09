@@ -23,7 +23,12 @@
     class="flex min-h-96 flex-col rounded-2xl border border-app-border bg-app-surface p-6 shadow-sm"
   >
     <h3 id="recent-expenses-title" class="text-lg font-semibold text-app-content">Recent expenses</h3>
+
     <app-recent-expenses class="mt-4 block flex-1" />
+
+    <button routerLink="/expenses" class="px-3 py-1.5 text-sm w-fit rounded-md bg-app-content dark:text-indigo-500 dark:hover:text-indigo-600 text-indigo-400 hover:text-indigo-300 cursor-pointer">
+      View all expenses
+    </button>
   </section>
 
   <div class="grid gap-4">

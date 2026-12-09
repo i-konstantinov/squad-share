@@ -4,9 +4,10 @@ import { MoneyPipe } from '../../../../shared/pipes/money.pipe';
 import { MemberBalances } from '../member-balances/member-balances';
 import { RecentExpenses } from '../recent-expenses/recent-expenses';
 import { SettlementPropositions } from '../settlement-propositions/settlement-propositions';
+import { RouterLink } from '@angular/router';
 
 @Component({
-  imports: [MemberBalances, MoneyPipe, RecentExpenses, SettlementPropositions],
+  imports: [MemberBalances, MoneyPipe, RecentExpenses, SettlementPropositions, RouterLink],
   selector: 'app-dashboard',
   styleUrl: './dashboard.css',
   templateUrl: './dashboard.html',

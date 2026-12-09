@@ -1,16 +1,49 @@
 <div class="min-h-dvh bg-app-bg text-app-content">
   <header class="border-b border-app-border bg-app-surface">
     <div class="mx-auto flex w-full max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
-      <h1 class="text-3xl font-bold text-indigo-600 dark:text-indigo-400">SquadShare</h1>
+      <h1 routerLink="/" class="text-3xl font-bold text-indigo-600 hover:text-indigo-500 dark:text-indigo-400 dark:hover:text-indigo-300 cursor-pointer">SquadShare</h1>
 
       <button
+        #trigger
         type="button"
-        class="rounded-md border border-app-border px-3 py-1.5 text-sm text-app-muted hover:text-app-content"
-        [attr.aria-label]="theme() === 'light' ? 'Switch to dark theme' : 'Switch to light theme'"
-        (click)="themeService.toggle()"
+        class="rounded-md border border-app-border px-3 py-1.5 text-sm text-app-muted hover:text-app-content cursor-pointer"
+        aria-haspopup="true"
+        [attr.aria-expanded]="menuOpen()"
+        (click)="openMenu(trigger)"
       >
-        {{ theme() === 'light' ? 'Dark' : 'Light' }} theme
+        Menu ▾
       </button>
+
+      <ng-template #menuTpl>
+        <div class="min-w-44 rounded-xl border border-app-border bg-app-surface p-1 text-app-content shadow-lg">
+          <button 
+          type="button"
+          class="w-full rounded-lg px-3 py-2 text-left text-sm text-app-content hover:bg-app-bg focus-visible:bg-app-bg focus-visible:outline-none"
+          (click)="navigateTo('expenses')"
+          >Expenses</button>
+
+          <button 
+          type="button"
+          class="w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 hover:bg-app-bg focus-visible:bg-app-bg focus-visible:outline-none"
+          (click)="logout()"
+          >Switch Member</button>
+
+          <button 
+          type="button"
+          class="w-full rounded-lg px-3 py-2 text-left text-sm text-red-400 hover:bg-app-bg focus-visible:bg-app-bg focus-visible:outline-none"
+          (click)="resetDemoData()"
+          >Reset App State</button>
+
+          <button
+            type="button"
+            class="w-full rounded-lg px-3 py-2 text-left text-sm text-indigo-500 dark:text-indigo-400 hover:bg-app-bg focus-visible:bg-app-bg focus-visible:outline-none"
+            [attr.aria-label]="theme() === 'light' ? 'Switch to dark theme' : 'Switch to light theme'"
+            (click)="toggleTheme()"
+          >
+            {{ theme() === 'light' ? 'Dark' : 'Light' }} theme
+          </button>
+        </div>
+      </ng-template>
     </div>
   </header>
 
