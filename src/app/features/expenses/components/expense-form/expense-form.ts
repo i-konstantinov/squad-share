@@ -30,6 +30,17 @@ function euroAmount(control: AbstractControl<string>): ValidationErrors | null {
   return cents > 0 ? null : { amountPositive: true };
 }
 
+type FieldName = 'title' | 'amount' | 'payerId' | 'participants';
+
+/** Fields in the order they appear, so the error summary and focus follow the form. */
+const FIELD_ORDER: FieldName[] = ['title', 'amount', 'payerId', 'participants'];
+
+const FIELD_IDS: Record<Exclude<FieldName, 'participants'>, string> = {
+  title: 'expense-title',
+  amount: 'expense-amount',
+  payerId: 'expense-payer',
+};
+
 /** Requires at least one checked box in a group of boolean controls. */
 function atLeastOneChecked(group: AbstractControl<Record<string, boolean>>): ValidationErrors | null {
   return Object.values(group.value).some(val => val === true) ? null : { noParticipants: true };
@@ -77,12 +88,48 @@ export class ExpenseForm {
     return control.invalid && (control.touched || this.submitAttempted());
   }
 
+  /** The message for a field's current error, shared by the inline errors and the error summary. */
+  protected errorMessage(field: FieldName): string | null {
+    const control = this.form.controls[field];
+    if (!control.errors) {
+      return null;
+    }
+    switch (field) {
+      case 'title':
+        return control.hasError('maxlength')
+          ? `Keep the title under ${TITLE_MAX_LENGTH} characters.`
+          : 'Enter a title.';
+      case 'amount':
+        if (control.hasError('required')) return 'Enter an amount.';
+        if (control.hasError('amountPositive')) return 'The amount must be greater than €0.00.';
+        return 'Enter an amount like 12.50, with at most 2 decimals.';
+      case 'payerId':
+        return 'Choose who paid.';
+      case 'participants':
+        return 'Select at least one participant.';
+    }
+  }
+
+  /** Every current problem, in form order, with the id of the element to focus to fix it. */
+  protected errorSummary(): { targetId: string; message: string }[] {
+    return FIELD_ORDER.flatMap((field) => {
+      const message = this.errorMessage(field);
+      return message ? [{ targetId: this.focusTargetId(field), message }] : [];
+    });
+  }
+
+  protected focusField(targetId: string): void {
+    this.host.querySelector<HTMLElement>(`#${targetId}`)?.focus();
+  }
+
   protected submit(): void {
     this.submitAttempted.set(true);
 
     if (this.form.invalid) {
       this.form.markAllAsTouched();
-      this.host.querySelector<HTMLElement>('input.ng-invalid, select.ng-invalid')?.focus();
+      // Move focus to the first problem; the error summary (role="alert") announces the full list.
+      const [first] = this.errorSummary();
+      this.focusField(first.targetId);
       return;
     }
 
@@ -97,5 +144,10 @@ export class ExpenseForm {
 
   protected cancel(): void {
     this.close.emit(undefined);
+  }
+
+  /** The checkbox group has no single control, so its first checkbox takes the focus. */
+  private focusTargetId(field: FieldName): string {
+    return field === 'participants' ? `expense-participant-${this.members[0]?.id}` : FIELD_IDS[field];
   }
 }

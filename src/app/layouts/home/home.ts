@@ -103,4 +103,17 @@ export class Home {
     this.store.resetDemoData();
     await this.router.navigate(['/select-member']);
   }
+
+  async clearExpenses(): Promise<void> {
+    this.closeMenu();
+
+    const confirmed = await this.confirmation.confirm(
+      'Are you sure you want to clear all current expenses?',
+      { title: 'Clear Store', confirmLabel: 'Clear', danger: true }
+    );
+    if (!confirmed) {
+      return;
+    }
+    this.store.clearExpenses();
+  }
 }

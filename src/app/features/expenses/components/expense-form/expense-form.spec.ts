@@ -20,8 +20,12 @@ describe('ExpenseForm', () => {
     Array.from(element.querySelectorAll('button')).find(
       (b) => (b.getAttribute('aria-label') ?? b.textContent?.trim()) === label,
     ) as HTMLButtonElement;
+  // Inline error messages, without the "Error:" prefix that only screen readers hear.
   const errors = () =>
-    Array.from(element.querySelectorAll('[id$="-error"]')).map((e) => e.textContent?.trim());
+    Array.from(element.querySelectorAll('[id$="-error"]')).map((e) =>
+      e.textContent?.trim().replace(/^Error:\s*/, ''),
+    );
+  const summary = () => element.querySelector('[role="alert"]');
 
   async function type(id: string, value: string): Promise<void> {
     input(id).value = value;
@@ -125,6 +129,7 @@ describe('ExpenseForm', () => {
       await click(button('Submit'));
 
       expect(errors()).toEqual(['Select at least one participant.']);
+      expect(document.activeElement).toBe(checkbox(ANNA.name));
       expect(closed).not.toHaveBeenCalled();
 
       await click(checkbox('Clara'));
@@ -133,6 +138,65 @@ describe('ExpenseForm', () => {
 
     it('does not show errors for untouched fields before a submit', () => {
       expect(errors()).toEqual([]);
+    });
+  });
+
+  describe('accessibility', () => {
+    it('gives every field a label, and groups the participants under a legend', () => {
+      for (const id of ['expense-title', 'expense-amount', 'expense-payer']) {
+        expect(element.querySelector(`label[for="${id}"]`)?.textContent?.trim()).toBeTruthy();
+      }
+      expect(element.querySelector('fieldset legend')?.textContent?.trim()).toBe('Split between');
+      for (const member of DEMO_MEMBERS) {
+        expect(checkbox(member.name).closest('label')?.textContent).toContain(member.name);
+      }
+    });
+
+    it('marks required fields and describes the amount format', () => {
+      for (const id of ['expense-title', 'expense-amount', 'expense-payer']) {
+        expect(element.querySelector(`#${id}`)?.getAttribute('aria-required')).toBe('true');
+      }
+      expect(input('expense-amount').getAttribute('aria-describedby')).toBe('expense-amount-hint');
+      expect(element.querySelector('#expense-amount-hint')?.textContent).toContain('12.50');
+    });
+
+    it('links each inline error to its field and announces it as an error', async () => {
+      await type('expense-amount', '12.345');
+
+      const field = input('expense-amount');
+      expect(field.getAttribute('aria-invalid')).toBe('true');
+      expect(field.getAttribute('aria-describedby')?.split(' ')).toContain('expense-amount-error');
+      expect(element.querySelector('#expense-amount-error')?.textContent?.trim()).toMatch(/^Error:/);
+    });
+
+    it('shows an error summary on a failed submit, with links that move focus to each field', async () => {
+      expect(summary()).toBeNull();
+
+      await type('expense-amount', '10');
+      await click(checkbox('Anna'));
+      await click(checkbox('Ben'));
+      await click(checkbox('Clara'));
+      await click(checkbox('John'));
+      await click(checkbox('Emma'));
+      await click(button('Submit'));
+
+      expect(summary()?.textContent).toContain('There are 2 problems');
+      const links = Array.from(summary()!.querySelectorAll('button'));
+      expect(links.map((b) => b.textContent?.trim())).toEqual([
+        'Enter a title.',
+        'Select at least one participant.',
+      ]);
+
+      await click(links[1]);
+      expect(document.activeElement).toBe(checkbox('Anna'));
+    });
+
+    it('updates the summary as problems are fixed', async () => {
+      await click(button('Submit'));
+      expect(summary()?.textContent).toContain('There are 2 problems');
+
+      await type('expense-title', 'Dinner');
+      expect(summary()?.textContent).toContain('There is 1 problem');
     });
   });
 

@@ -23,7 +23,42 @@
 
   <!-- Fields: scroll inside the modal when there are many members -->
   <div class="flex flex-col gap-5 overflow-y-auto px-6 py-5">
+    <p class="text-sm text-app-muted">All fields are required.</p>
+
+    <!--
+      Error summary, after a failed submit. role="alert" announces it; each problem
+      is a button that moves focus to the field, so it works from the keyboard too.
+    -->
+    @let problems = submitAttempted() ? errorSummary() : [];
+    @if (problems.length) {
+      <div
+        id="expense-form-errors"
+        role="alert"
+        aria-labelledby="expense-form-errors-title"
+        class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-200"
+      >
+        <p id="expense-form-errors-title" class="font-semibold">
+          {{ problems.length === 1 ? 'There is 1 problem' : 'There are ' + problems.length + ' problems' }}
+          with this expense
+        </p>
+        <ul class="mt-1.5 list-disc space-y-1 pl-5">
+          @for (problem of problems; track problem.targetId) {
+            <li>
+              <button
+                type="button"
+                class="cursor-pointer text-left underline underline-offset-2 hover:no-underline focus-visible:rounded focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none"
+                (click)="focusField(problem.targetId)"
+              >
+                {{ problem.message }}
+              </button>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+
     <!-- Title -->
+    @let titleInvalid = showError(form.controls.title);
     <div class="flex flex-col gap-1.5">
       <label for="expense-title" class="text-sm font-medium text-app-muted">Title</label>
       <input
@@ -32,26 +67,25 @@
         formControlName="title"
         autocomplete="off"
         placeholder="e.g. Groceries"
+        aria-required="true"
         [attr.maxlength]="titleMaxLength"
-        class="w-full rounded-lg border bg-app-bg px-4 py-2.5 text-base text-app-content placeholder:text-app-muted/70 focus:ring-2 focus:outline-none"
-        [class]="showError(form.controls.title) ? 'border-red-500 focus:ring-red-500/30' : 'border-app-border focus:border-indigo-500 focus:ring-indigo-500/30'"
-        [attr.aria-invalid]="showError(form.controls.title) || null"
-        [attr.aria-describedby]="showError(form.controls.title) ? 'expense-title-error' : null"
+        class="w-full rounded-lg border bg-app-bg px-4 py-2.5 text-base text-app-content placeholder:text-app-muted focus:ring-2 focus:outline-none"
+        [class]="titleInvalid ? 'border-red-500 focus:ring-red-500/30' : 'border-app-border focus:border-indigo-500 focus:ring-indigo-500/30'"
+        [attr.aria-invalid]="titleInvalid || null"
+        [attr.aria-describedby]="titleInvalid ? 'expense-title-error' : null"
       />
-      @if (showError(form.controls.title)) {
+      @if (titleInvalid) {
         <p id="expense-title-error" class="text-sm text-red-600 dark:text-red-400">
-          @if (form.controls.title.hasError('maxlength')) {
-            Keep the title under {{ titleMaxLength }} characters.
-          } @else {
-            Enter a title.
-          }
+          <span class="sr-only">Error: </span>{{ errorMessage('title') }}
         </p>
       }
     </div>
 
     <!-- Amount -->
+    @let amountInvalid = showError(form.controls.amount);
     <div class="flex flex-col gap-1.5">
       <label for="expense-amount" class="text-sm font-medium text-app-muted">Amount (€)</label>
+      <p id="expense-amount-hint" class="text-xs text-app-muted">In euros, for example 12.50 or 12,50.</p>
       <div class="relative">
         <span class="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 text-app-muted" aria-hidden="true">€</span>
         <input
@@ -61,36 +95,33 @@
           formControlName="amount"
           autocomplete="off"
           placeholder="0.00"
-          class="w-full rounded-lg border bg-app-bg py-2.5 pr-4 pl-9 text-base tabular-nums text-app-content placeholder:text-app-muted/70 focus:ring-2 focus:outline-none"
-          [class]="showError(form.controls.amount) ? 'border-red-500 focus:ring-red-500/30' : 'border-app-border focus:border-indigo-500 focus:ring-indigo-500/30'"
-          [attr.aria-invalid]="showError(form.controls.amount) || null"
-          [attr.aria-describedby]="showError(form.controls.amount) ? 'expense-amount-error' : null"
+          aria-required="true"
+          class="w-full rounded-lg border bg-app-bg py-2.5 pr-4 pl-9 text-base tabular-nums text-app-content placeholder:text-app-muted focus:ring-2 focus:outline-none"
+          [class]="amountInvalid ? 'border-red-500 focus:ring-red-500/30' : 'border-app-border focus:border-indigo-500 focus:ring-indigo-500/30'"
+          [attr.aria-invalid]="amountInvalid || null"
+          [attr.aria-describedby]="amountInvalid ? 'expense-amount-hint expense-amount-error' : 'expense-amount-hint'"
         />
       </div>
-      @if (showError(form.controls.amount)) {
+      @if (amountInvalid) {
         <p id="expense-amount-error" class="text-sm text-red-600 dark:text-red-400">
-          @if (form.controls.amount.hasError('required')) {
-            Enter an amount.
-          } @else if (form.controls.amount.hasError('amountPositive')) {
-            The amount must be greater than €0.00.
-          } @else {
-            Enter an amount like 12.50, with at most 2 decimals.
-          }
+          <span class="sr-only">Error: </span>{{ errorMessage('amount') }}
         </p>
       }
     </div>
 
     <!-- Payer -->
+    @let payerInvalid = showError(form.controls.payerId);
     <div class="flex flex-col gap-1.5">
       <label for="expense-payer" class="text-sm font-medium text-app-muted">Paid by</label>
       <div class="relative">
         <select
           id="expense-payer"
           formControlName="payerId"
+          aria-required="true"
           class="w-full cursor-pointer appearance-none rounded-lg border bg-app-bg py-2.5 pr-10 pl-4 text-base text-app-content focus:ring-2 focus:outline-none"
-          [class]="showError(form.controls.payerId) ? 'border-red-500 focus:ring-red-500/30' : 'border-app-border focus:border-indigo-500 focus:ring-indigo-500/30'"
-          [attr.aria-invalid]="showError(form.controls.payerId) || null"
-          [attr.aria-describedby]="showError(form.controls.payerId) ? 'expense-payer-error' : null"
+          [class]="payerInvalid ? 'border-red-500 focus:ring-red-500/30' : 'border-app-border focus:border-indigo-500 focus:ring-indigo-500/30'"
+          [attr.aria-invalid]="payerInvalid || null"
+          [attr.aria-describedby]="payerInvalid ? 'expense-payer-error' : null"
         >
           <option value="" disabled>Choose who paid</option>
           @for (member of members; track member.id) {
@@ -112,28 +143,34 @@
           />
         </svg>
       </div>
-      @if (showError(form.controls.payerId)) {
-        <p id="expense-payer-error" class="text-sm text-red-600 dark:text-red-400">Choose who paid.</p>
+      @if (payerInvalid) {
+        <p id="expense-payer-error" class="text-sm text-red-600 dark:text-red-400">
+          <span class="sr-only">Error: </span>{{ errorMessage('payerId') }}
+        </p>
       }
     </div>
 
     <!-- Participants -->
+    @let participantsInvalid = showError(form.controls.participants);
     <fieldset
       formGroupName="participants"
       class="flex flex-col gap-1.5"
-      [attr.aria-describedby]="showError(form.controls.participants) ? 'expense-participants-error' : null"
+      [attr.aria-describedby]="participantsInvalid ? 'expense-participants-hint expense-participants-error' : 'expense-participants-hint'"
     >
-      <legend class="mb-1.5 text-sm font-medium text-app-muted">Split between</legend>
+      <legend class="text-sm font-medium text-app-muted">Split between</legend>
+      <p id="expense-participants-hint" class="mb-1 text-xs text-app-muted">Choose at least one person.</p>
       <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
         @for (member of members; track member.id) {
+          <!-- The whole card is the label, so clicking anywhere on it toggles the box. -->
           <label
-            class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm text-app-content transition-colors hover:bg-app-bg"
-            [class]="showError(form.controls.participants) ? 'border-red-500' : 'border-app-border'"
+            class="flex cursor-pointer items-center gap-3 rounded-lg border px-3 py-2 text-sm text-app-content transition-colors hover:bg-app-bg has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-indigo-500"
+            [class]="participantsInvalid ? 'border-red-500' : 'border-app-border'"
           >
             <input
               type="checkbox"
+              [id]="'expense-participant-' + member.id"
               [formControlName]="member.id"
-              class="size-4 cursor-pointer rounded accent-indigo-600"
+              class="size-4 cursor-pointer rounded accent-indigo-600 focus-visible:outline-none"
             />
             <span>
               {{ member.name }}
@@ -144,9 +181,9 @@
           </label>
         }
       </div>
-      @if (showError(form.controls.participants)) {
+      @if (participantsInvalid) {
         <p id="expense-participants-error" class="text-sm text-red-600 dark:text-red-400">
-          Select at least one participant.
+          <span class="sr-only">Error: </span>{{ errorMessage('participants') }}
         </p>
       }
     </fieldset>
