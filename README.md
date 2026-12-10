@@ -2,7 +2,13 @@
 
 SquadShare is an expense-sharing application for small groups. Members record shared expenses, and the app splits each one equally, shows every member's net balance, and suggests the transfers that would settle the group.
 
-The financial calculations are implemented as pure TypeScript functions and have no Angular dependencies. This keeps the core rules deterministic and independently testable. An Angular Signals store builds on them to hold the group's data and expose computed balances and settlement propositions, and the Angular UI reads from and writes to that store.
+## Architecture at a glance
+
+The app has three layers:
+
+- **Domain functions:** pure TypeScript with no Angular dependencies, so the financial rules are deterministic and tested on their own. Money is integer cents; each expense is split equally with remainder cents handed out in a fixed order; balances are derived from the expenses; and settlements match exact debtor-creditor pairs before settling the rest greedily, which gives the fewest transfers for up to five members with non-zero balances. See [Core financial model](#core-financial-model), [Implemented domain functions](#implemented-domain-functions) and [Optimization scope](#optimization-scope).
+- **State:** `SquadShareStore`, built with Angular Signals. Only members, expenses and the active member are writable; balances and settlement propositions are `computed` from the domain functions, so they never drift from the data. The store enforces the ownership rules, and keeps everything in memory. See [Application state](#application-state) and [Member actions and demo-management actions](#member-actions-and-demo-management-actions).
+- **UI:** standalone, lazy-loaded Angular components that read from the store and call its actions, mirroring its rules so they offer only what the store allows. Where a page needs a calculation the store does not expose, such as one expense's shares, it calls the same domain function. See [Using the app](#using-the-app) and [Accessibility](#accessibility).
 
 ## Quick start
 
@@ -51,98 +57,6 @@ Group data is held in memory only: refreshing the browser restores the demo data
 
 `memberSessionGuard` protects every page except member selection: with no active member it redirects to `/select-member`. Because state is in memory, a page reload always clears the active member and ends up there.
 
-### Member selection
-
-A drop-down lists the group's members. **Continue** is disabled until a member is chosen; it then makes that member active and opens the overview.
-
-This is a demo "acting as" selection, not authentication.
-
-### Overview
-
-The overview shows:
-
-- **Group spending:** the total of all expenses.
-- **Recent expenses:** the five newest expenses, with payer, date and amount, and a link to the full history. Each title links to that expense's details page.
-- **Member balances:** each member's signed balance, labelled *Receives*, *Owes* or *Settled*, with the active member highlighted. Each name links to that member's details page. When nobody has an outstanding balance, the card says so.
-- **Suggested settlements:** who should pay whom, and how much, to settle the group. These are propositions, not recorded payments, so the card offers no actions on them.
-
-### Expense history
-
-The expenses page lists every expense, newest first, with its title, amount, payer and date. When someone other than the payer logged an expense, the row also names who added it. Each title links to the expense's details page.
-
-**Add expense** opens a modal form:
-
-| Field | Rules |
-| --- | --- |
-| Title | Required; up to 80 characters; surrounding whitespace is trimmed. |
-| Amount | Required; in euros, with `.` or `,` as the decimal separator and at most two decimals (for example `12.50` or `12,50`); must be greater than zero. |
-| Paid by | Defaults to the active member. |
-| Split between | Every member is selected at first; at least one must remain selected. |
-
-The active member is recorded as the expense's creator. A failed submit shows an error summary at the top of the form, whose entries move focus to the field to fix, and moves focus to the first problem. **Cancel**, **Close** and Escape discard the form; clicking outside it does not.
-
-The entered amount is converted to integer cents by `parseEuroAmountToCents()`, which validates the text and combines the euro and cent digits with integer arithmetic, so no floating-point value is involved.
-
-A delete button appears only on expenses the active member paid for or created, mirroring the store's rule. Deleting asks for confirmation first.
-
-After an expense is added or deleted, a short confirmation such as "'Pizza' added." appears at the bottom of the screen. See [Accessibility](#accessibility).
-
-### Expense details
-
-The details page shows one expense in a single card:
-
-- **Header:** the title, with the date underneath, on the left, and the amount on the right.
-- **Paid by** and **Created by:** two small boxes, each linking to that member's details page.
-- **Breakdown:** each participant's calculated share, with the payer marked, and a total equal to the amount.
-  - The shares come from `calculateExpenseShares()`, the same function the balances use, so they always match.
-  - When the amount does not divide evenly, a note explains that the leftover cents go to the payer first, then to the other participants in a fixed order.
-  - When the payer is not one of the participants, the page says so.
-- **Delete:** only the payer or the creator sees **Delete expense**; everyone else sees who can delete it. Deleting asks for the same confirmation as on the expenses page, then returns to the expenses page.
-
-A URL with an unknown or deleted expense ID shows "Expense not found".
-
-### Members
-
-The members page lists every member in group order, with their signed net balance and its *Receives*, *Owes* or *Settled* label; the label is hidden on narrow screens, where the sign shows the direction. The active member is marked "(you)", and each name links to that member's details page.
-
-Each row also says whether the member can be removed. A member who has paid for, takes part in or created any expense cannot be removed, and the row gives the number of such expenses. A member without expense history has a remove button, which asks for confirmation first. Removing yourself returns you to member selection.
-
-After a member is added or removed, a short confirmation appears at the bottom of the screen, as on the expenses page.
-
-**Add member** opens a modal form with a single **Name** field, which follows the same modal behaviour as the expense form. The name:
-
-- is required and cannot be blank;
-- has at most 20 characters;
-- has surrounding whitespace trimmed; and
-- must not belong to another member. This check is case-sensitive, as in the store.
-
-The add form and the details page share these rules from `member-name-validation.ts`. The new member is added at the end of the list.
-
-### Member details
-
-The details page, titled **Member Details**, shows:
-
-- **Name:** the active member can edit their own name here, with the same rules as when adding a member, except that keeping their current name is allowed. **Save** stores the trimmed name and confirms it. **Cancel** appears while the name has changed and restores it. On any other member's page, the name is shown read-only.
-- **Balance:** the signed net balance with its label, what the member paid, and their share of expenses.
-- **Expenses:** every expense the member paid for, takes part in or created, newest first, with the payer, date and amount. Each row is labelled with the member's roles in that expense (*Payer*, *Participant*, *Creator*), and a member can hold several. Each title links to the expense's details page.
-
-When the member has no expense history, the page also offers **Remove member from group**, to any active member, as the members page does. It asks for the same confirmation and uses the same logic: both pages remove members through `MemberRemovalService`. After someone else is removed, the app returns to the members page; after you remove yourself, it returns to member selection.
-
-A URL with an unknown member ID shows "Member not found".
-
-### Header menu
-
-The header stays at the top of the screen while the page scrolls. Its **SquadShare** title links to the overview, and its menu, on every page except member selection, offers:
-
-- **Expenses:** a link to the expense history.
-- **Members:** a link to the members page.
-- **Switch Member:** after confirmation, clears the active member and returns to member selection. Expenses and balances are unchanged.
-- **Clear Expenses:** after a confirmation marked as destructive, removes every expense. Members and the active member are kept, so you stay on the current page and every balance becomes zero.
-- **Reset App State:** after a confirmation marked as destructive, restores the demo members and expenses and returns to member selection.
-- **Dark theme / Light theme:** toggles the color theme.
-
-The menu is built with the CDK menu, so it behaves like a standard menu: the arrow keys, Home and End move between items, typing a letter jumps to an item, and Enter or Space activates one. Choosing an item, Escape or Tab closes it and returns focus to the menu button; clicking outside also closes it. Items that ask for confirmation open the dialog only after the menu has closed, so the dialog returns focus to the menu button too.
-
 ### Theme
 
 `ThemeService` holds the theme as a signal and writes it to `<html data-theme="…">` and to Local Storage (`squad-share-theme`). With nothing stored, the system's `prefers-color-scheme` setting decides. A small inline script in `src/index.html` applies the same choice before the first paint, so the page does not flash the wrong theme. Tailwind's `dark:` variant follows `data-theme` rather than the operating-system setting.
@@ -155,6 +69,7 @@ The app aims to work from the keyboard and with a screen reader:
 - **Focus after navigation:** after moving to another page, focus goes to the new page's heading, so screen readers announce it. The first page of a visit is left alone, so reading starts at the top.
 - **Focus after a delete:** after deleting an expense or removing a member from a list, focus moves to the page heading instead of being lost with the removed row.
 - **Confirmations:** after an add, delete or removal on the expenses and members pages, a toast at the bottom of the screen confirms it, for example "Emma removed from the group.". It floats over the page without moving the content, fades and slides in, and fades out after three seconds (it only fades when the system asks for reduced motion). It is a `role="status"` region, so screen readers announce it. The `statusNotice()` helper handles the timing, and `<app-status-toast>` shows it.
+- **Header menu:** built with the CDK menu, so the arrow keys, Home, End and typeahead move between items, and Escape or Tab closes it and returns focus to the menu button. Items that ask for confirmation open the dialog only after the menu has closed.
 - **Dialogs:** confirmations are alert dialogs named by their title and described by their message, with focus starting on **Cancel**. Forms use visible labels, inline errors linked to their fields, and an error summary on the expense form.
 - **Sticky header:** a scroll padding keeps elements that receive focus from being hidden under the header.
 - **Contrast:** text and link colors were chosen to meet the WCAG AA contrast ratio for normal text (4.5:1) in both themes.
@@ -225,6 +140,8 @@ src/app/
 ## Core financial model
 
 All monetary values are represented as integer cents rather than fractional currency values. This avoids common rounding errors and makes the domain invariants explicit. The UI shows amounts in euros: the `money` pipe formats cents as currency (`1234 | money` gives `€12.34`, and `'signed'` mode adds a sign to non-zero amounts).
+
+Amounts typed into the expense form are converted to integer cents by `parseEuroAmountToCents()`, which accepts `.` or `,` as the decimal separator and at most two decimals, and validates the text first. Euro and cent digits are parsed separately and combined using exact integer arithmetic, avoiding fractional monetary calculations and rounding errors.
 
 A member's balance is calculated as:
 
@@ -355,48 +272,25 @@ npm test -- --watch=false
 
 ### Domain functions
 
-- equal division and indivisible-cent rounding;
-- deterministic remainder allocation and payer priority;
-- balance calculation and zero-sum invariants;
-- empty, zero, invalid, fractional, and unsafe-value inputs;
-- exact-pair detection and one-to-one matching;
-- deterministic pair selection by member ID;
-- settlement of one or many debtors and creditors;
-- combinations of exact pairs and greedy remainder settlement;
-- cases where exact pairing reduces the number of transfers;
-- applying every proposition and verifying that all final balances are zero; and
-- input immutability.
+- remainder cents are distributed deterministically, and shares always add up to the expense amount;
+- balances always sum to zero;
+- applying every settlement proposition brings every balance to zero;
+- invalid, fractional and unsafe amounts are rejected; and
+- inputs are never modified.
 
 ### Application state
 
-- initial demo state, and computed balances and settlements;
-- adding members, and rejecting empty, blank or duplicate names;
-- renaming members: only the active member can rename themselves, keeping their own name is allowed, and empty, blank or taken names are rejected;
-- adding expenses, with the active member recorded as creator;
-- rejecting invalid expenses while leaving the store unchanged;
-- expense deletion by payer or creator only;
-- removing members only when they have no expense history as payer, participant or creator;
-- selecting a member, logging out, and clearing the selection when the active member is removed or the demo is reset; and
-- clearing expenses and restoring the demo data without modifying the demo constants.
+- every ownership rule in [Member actions](#member-actions) is enforced;
+- a refused action leaves the store unchanged; and
+- clearing expenses and resetting the demo leave the demo constants untouched.
 
 ### Utilities and services
 
-- parsing euro amounts into integer cents, and rejecting malformed amounts;
-- sorting expenses newest first without modifying the input;
-- formatting cents as plain and signed currency;
-- choosing, toggling and saving the theme, and ignoring invalid stored values;
-- the confirmation dialog resolving only on Confirm, and not on Cancel, Escape or a backdrop click, and being named and described by its title and message; and
-- the status notice hiding after its duration, then clearing once faded, and restarting for a new message.
+The euro amount parser, the `money` pipe, the theme service, the confirmation dialog and the status notice's timing.
 
 ### UI components
 
-- member selection: listing members, disabling Continue until a choice is made, and showing a refused selection's error;
-- the header menu: its menu items and links, closing before a confirmation opens, confirming before switching member or resetting the demo data, and doing nothing on cancel;
-- focus moving to the new page's heading after navigation, but not on the first page of a visit;
-- the overview cards: recent expenses (newest first, at most five), balance labels and highlighting, settlement propositions without actions, and their empty states;
-- the expense history: ordering, creator display, delete confirmation, the confirmation toast and focus after a delete, store errors and the empty state;
-- the expense details page: title, date, amount, payer and creator, each participant's share (including leftover cents and a payer outside the split), Delete only for the payer or creator, deleting after confirmation, and an unknown expense;
-- the expense form: conversion to cents, defaults, validation messages, focus on the first problem, the error summary, labels and ARIA attributes, and closing without emitting;
-- the members page: balances, links to the details pages, which members can be removed and why, removal with confirmation (including removing yourself), the confirmation toast and focus after a removal, adding through the modal, and store errors;
-- the member form: trimming, the name rules, focus on a failed submit, labels and ARIA attributes, and closing without emitting; and
-- the member details page: balance, expenses with role labels, the read-only name for other members, saving, validating and cancelling your own name, removal only without expense history (confirming, cancelling, removing yourself and store errors), and an unknown member.
+Besides rendering, the component specs focus on two things:
+
+- **The UI mirrors the store's rules:** delete, remove and rename actions appear only for the members allowed to use them, destructive actions ask for confirmation first, and errors the store raises are shown on the page.
+- **Accessibility behaviour:** labels and ARIA attributes, focus on the first invalid field, focus after navigation and after a delete, and announced confirmations.
